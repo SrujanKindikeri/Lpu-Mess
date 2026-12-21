@@ -1,0 +1,15 @@
+{
+  "name": "mess-meal-coupon",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Vercel-ready Mess Meal Coupon web application",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "devDependencies": {
+    "vite": "^6.3.5"
+  }
+}

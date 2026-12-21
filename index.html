@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#303030">
+  <title>Mess Meal Coupon</title>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <a class="back" id="backButton" aria-label="Back" href="#back">‹</a>
+    <nav class="top-tabs" aria-label="Mess navigation">
+      <a class="top-tab" href="#meal-coupon" id="mealCouponTab">Meal Coupon</a>
+      <a class="top-tab active" href="#meal-history" id="mealHistoryTab">Meal History</a>
+    </nav>
+  </header>
+
+  <main id="menuScreen">
+    <section class="menu-card">
+      <div class="menu-profile">
+        <img class="menu-avatar" src="/assets/student-avatar.jpg" alt="Kindikeri Srujan Kumar Reddy" width="125" height="125" decoding="async">
+        <div class="name">Kindikeri Srujan Kumar Reddy · 12302886</div>
+      </div>
+      <div class="details">
+        <div class="detail"><strong>Father's Name</strong>Chennakesava Reddy Pasam (9959390273)</div>
+        <div class="detail"><strong>Mother's Name</strong>Naga Pushpa Latha Pasam ()</div>
+        <div class="detail"><strong>Program Name</strong>P132-NNP:B.Tech. (CSE - AI and ML)(2023)</div>
+        <div class="detail"><strong>Hostel</strong>Boys Hostel-01 - B316-Bed C (Standard Air Conditioned 4 Seater)</div>
+      </div>
+    </section>
+    <section>
+      <p class="instruction">Tap on the meal name to<br>scan and avail food.</p>
+      <button class="rate" type="button">⭐ RATE US</button>
+      <div class="meals">
+        <button class="meal" type="button" data-meal="Breakfast">Breakfast →</button>
+        <button class="meal" type="button" data-meal="Lunch">Lunch →</button>
+        <button class="meal" type="button" data-meal="Dinner">Dinner →</button>
+      </div>
+    </section>
+  </main>
+
+  <main id="receiptScreen">
+    <article class="receipt">
+      <section class="receipt-head">
+        <div class="identity">
+          <img class="portrait" src="/assets/student-avatar.jpg" alt="Kindikeri Srujan Kumar Reddy" width="135" height="135" decoding="async">
+          <div>
+            <div class="meal-title" id="receiptMeal">Dinner</div>
+            <div class="student-line">12302886:Kindikeri<br>Srujan Kumar Reddy<br>Mess-1 BH-1</div>
+          </div>
+        </div>
+        <div class="program">P132-NNP:B.Tech. (CSE - AI and ML)(2023)</div>
+        <div class="approved">Meal Approved</div>
+      </section>
+      <section class="accepted-frame">
+        <div class="accepted-inner">
+          <div class="accepted-stamp"><span class="check">✓</span><span>ACCEPTED</span></div>
+        </div>
+      </section>
+      <section class="family-details">
+        <div class="detail"><strong>Father's Name</strong>Chennakesava Reddy Pasam (995939273)</div>
+        <div class="detail"><strong>Mother's Name</strong>Naga Pushpa Latha Pasam ()</div>
+        <div class="detail"><strong>Program Name</strong>P132-NNP:B.Tech. (CSE - AI and ML)(2023)</div>
+        <div class="detail"><strong>Hostel</strong>Boys Hostel-01 - B316-Bed C (Standard Air Conditioned 4 Seater)</div>
+      </section>
+      <section class="meta">
+        <div class="meta-row"><strong>Date</strong><span id="mealDate">—</span></div>
+        <div class="meta-row"><strong>Time</strong><span id="mealTime">—</span></div>
+        <div class="code-row"><span>Verification Code</span><span id="verificationCode">—</span></div>
+      </section>
+    </article>
+  </main>
+</div>
+<script type="module" src="/src/scripts/app.js"></script>
+</body>
+</html>
