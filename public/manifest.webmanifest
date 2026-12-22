@@ -1,0 +1,9 @@
+{
+  "name": "Mess Meal Coupon",
+  "short_name": "Meal Coupon",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#000000",
+  "theme_color": "#303030"
+}

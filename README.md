@@ -1,21 +1,13 @@
 # Mess Meal Coupon
 
-A mobile-first, Vercel-ready web application for displaying student mess meal coupons with an intermediate camera QR scanner and server-side validation integration.
-
-## User Flow
-
-1. **Meal Selection (`#menuScreen`)**: Student selects **Breakfast**, **Lunch**, or **Dinner**.
-2. **QR Scanner (`#scannerScreen`)**: Opens the rear-facing camera QR scanner (with flashlight/torch toggle where supported, permission/error handling, and Back navigation).
-3. **Server-Side QR Validation**: Sends `{ studentId, meal, qrPayload, scannedAt }` to `POST /api/meals/validate-qr`. Invalid, expired, or already-redeemed QR codes are rejected with an error message on the scanner screen.
-4. **Meal Approval Slip (`#receiptScreen`)**: Opens only after server-side approval, displaying the selected meal, student details, dark green `#002B04` approval frame, `ACCEPTED` animation, live local date & time (without seconds), and server-generated verification code.
+A mobile-first, Vercel-ready web application for displaying student mess meal coupons and approval tickets.
 
 ## Project Structure
 
-- `index.html` — Main HTML entry point with Meal Selection, QR Scanner, and Meal Approval Slip screens.
-- `src/styles/main.css` — Preserved UI styles, `#002B04` approval frame, `ACCEPTED` animation, and QR scanner overlay styles.
-- `src/scripts/app.js` — Screen navigation, live local date/time updates, visibility/refresh handling, and browser history support.
-- `src/scripts/qrScanner.js` — `getUserMedia` camera controller, rear camera selection, torch toggle, `jsqr` frame decoding, and track cleanup.
-- `src/services/mealVerification.js` — Backend API client (`POST /api/meals/validate-qr`, `GET /api/meals/status`) enforcing server-side validation.
+- `index.html` — Main HTML entry point preserving the existing Mess Meal Coupon UI.
+- `src/styles/main.css` — Preserved styles, layout, gradient cards, maroon approval frame, and continuous `ACCEPTED` animation.
+- `src/scripts/app.js` — Meal ticket navigation, live local date/time updates, visibility/refresh handling, and browser history support.
+- `src/services/mealVerification.js` — Verification service layer prepared for future backend API integration.
 - `public/assets/student-avatar.jpg` — Extracted student profile image for CDN caching.
 - `vercel.json` — Vercel build, SPA fallback routing, asset caching, and security headers configuration.
 
@@ -37,15 +29,28 @@ The production build outputs static assets to `dist/`.
 
 ## Security & Backend Integration
 
-- Camera access requires a secure HTTPS context (provided automatically by Vercel production hosting, and `localhost` for local testing).
-- The frontend **never** approves a meal merely because a QR code was detected, and **never** generates client-side authorization codes.
-- Configure `VITE_API_BASE_URL` in your Vercel project environment variables (see `.env.example`) to point to your backend API:
-  - `POST /api/meals/validate-qr` — Validates `{ studentId, meal, qrPayload, scannedAt }`, prevents duplicate meal redemption, and returns `{ approved: true, code: "<server-code>", status: "APPROVED" }` or `{ approved: false, message: "..." }`.
-  - `GET /api/meals/status` — Queries server-side approval status for `{ studentId, meal, code }`.
+Currently, when `VITE_API_BASE_URL` is unset, `src/services/mealVerification.js` generates a **demo-only** 8-digit verification code on the frontend. A frontend-generated code is **not** genuine meal authorization.
+
+To connect a real backend:
+1. Set `VITE_API_BASE_URL` in your Vercel project environment variables (see `.env.example`).
+2. Implement the backend endpoints expected by `src/services/mealVerification.js`:
+   - `POST /api/meals/redeem` — Server-side meal window validation, duplicate redemption prevention, and server-generated verification code.
+   - `GET /api/meals/status` — API-based approval status lookup.
 
 ## Deploying to Vercel
 
+### Option 1: Vercel CLI
+```bash
+npm i -g vercel
+vercel
+vercel --prod
+```
+
+### Option 2: Vercel Dashboard (Git)
 1. Push this repository to GitHub, GitLab, or Bitbucket.
-2. Import the repository in the Vercel Dashboard (`vercel.json` configures Vite, `npm run build`, and `dist/`).
-3. Set `VITE_API_BASE_URL` in Vercel Project Settings → Environment Variables.
-4. Deploy over HTTPS.
+2. Import the repository in the Vercel Dashboard.
+3. Confirm the detected settings (also defined in `vercel.json`):
+   - **Framework Preset:** Vite
+   - **Build Command:** `npm run build`
+   - **Output Directory:** `dist`
+4. Click **Deploy**.

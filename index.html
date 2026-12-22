@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#303030">
+  <link rel="manifest" href="/manifest.webmanifest">
   <title>Mess Meal Coupon</title>
 </head>
 <body>
@@ -40,36 +41,6 @@
     </section>
   </main>
 
-  <main id="scannerScreen" aria-hidden="true">
-    <section class="scanner-card">
-      <div class="scanner-header">
-        <div class="scanner-meal-badge" id="scannerMealTitle">Breakfast</div>
-        <p class="scanner-subtitle">Align the mess QR code inside the frame to verify your meal.</p>
-      </div>
-      <div class="scanner-viewport">
-        <video id="scannerVideo" playsinline muted autoplay></video>
-        <div class="scanner-overlay" aria-hidden="true">
-          <div class="scanner-frame">
-            <span class="scanner-corner tl"></span>
-            <span class="scanner-corner tr"></span>
-            <span class="scanner-corner bl"></span>
-            <span class="scanner-corner br"></span>
-            <span class="scanner-line"></span>
-          </div>
-        </div>
-        <div class="scanner-placeholder" id="scannerPlaceholder">
-          <p id="scannerPlaceholderText">Starting camera…</p>
-          <button class="scanner-retry" id="scannerRetryBtn" type="button" hidden>Retry Camera</button>
-        </div>
-      </div>
-      <div class="scanner-feedback" id="scannerFeedback" role="alert" hidden></div>
-      <div class="scanner-controls">
-        <button class="scanner-btn scanner-torch" id="torchButton" type="button" hidden>Flashlight: Off</button>
-        <button class="scanner-btn scanner-back" id="scannerBackButton" type="button">Back to Meals</button>
-      </div>
-    </section>
-  </main>
-
   <main id="receiptScreen">
     <article class="receipt">
       <section class="receipt-head">
@@ -101,6 +72,28 @@
       </section>
     </article>
   </main>
+
+  <section id="scannerScreen" class="scanner-screen" aria-label="QR Code Scanner" hidden>
+    <video id="scannerVideo" class="scanner-video" playsinline muted autoplay></video>
+    <div class="scanner-overlay">
+      <div id="scannerBox" class="scanner-box" aria-hidden="true">
+        <div class="scanner-line"></div>
+      </div>
+    </div>
+    <div id="scannerFeedback" class="scanner-feedback" role="alert" hidden>
+      <p id="scannerFeedbackText" class="scanner-feedback-text"></p>
+      <button id="scannerRetryButton" class="scanner-retry-btn" type="button">Scan Again</button>
+    </div>
+    <button id="scannerCloseButton" class="scanner-close" type="button" aria-label="Close scanner">
+      <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+        <line x1="6" y1="6" x2="18" y2="18"></line>
+        <line x1="18" y1="6" x2="6" y2="18"></line>
+      </svg>
+    </button>
+  </section>
+</div>
+<div id="orientationBanner" class="orientation-banner" role="status" hidden>
+  Please rotate your device to landscape mode for the intended horizontal layout.
 </div>
 <script type="module" src="/src/scripts/app.js"></script>
 </body>
