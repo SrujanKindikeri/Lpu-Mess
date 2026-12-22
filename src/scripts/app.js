@@ -289,27 +289,27 @@ if (savedTicket) {
 function updateOrientationBanner() {
   if (!orientationBanner) return;
   const isTouchDevice = window.matchMedia?.('(pointer: coarse)').matches;
-  const isPortrait = window.innerHeight > window.innerWidth;
-  orientationBanner.hidden = !(isTouchDevice && isPortrait);
+  const isLandscape = window.innerWidth > window.innerHeight;
+  orientationBanner.hidden = !(isTouchDevice && isLandscape);
 }
 
-async function requestLandscapeOrientation() {
+async function requestPortraitOrientation() {
   if (typeof screen === 'undefined' || !screen.orientation?.lock) {
     return;
   }
   try {
-    await screen.orientation.lock('landscape');
+    await screen.orientation.lock('portrait');
   } catch {
     // Orientation lock is unsupported or requires fullscreen/gesture on this browser.
   }
 }
 
-requestLandscapeOrientation();
+requestPortraitOrientation();
 updateOrientationBanner();
 
 window.addEventListener('orientationchange', updateOrientationBanner);
 window.addEventListener('resize', updateOrientationBanner);
 screen.orientation?.addEventListener?.('change', updateOrientationBanner);
 document.addEventListener('pointerdown', () => {
-  requestLandscapeOrientation();
+  requestPortraitOrientation();
 }, { once: true, passive: true });
