@@ -1,39 +1,43 @@
 /**
- * Meal verification service layer.
+ * Server-side QR & meal verification service.
  *
- * SECURITY NOTICE:
- * When VITE_API_BASE_URL is not configured, this module generates a demo-only
- * frontend code. A frontend-generated code is NOT genuine meal authorization.
- * Production deployments must connect to a backend that handles:
- * - Server-generated verification codes
- * - Server-side meal window & eligibility validation
- * - Duplicate meal redemption prevention
- * - API-based approval status
+ * SECURITY REQUIREMENTS:
+ * - Never auto-approve a meal simply because a QR code was detected.
+ * - Never generate or accept client-side verification codes as real authorization.
+ * - QR validation, duplicate redemption prevention, and verification code generation
+ *   must be performed by the backend API.
  */
 
 const API_BASE_URL = (import.meta.env?.VITE_API_BASE_URL || '').trim().replace(/\/+$/, '');
 
-function createDemoVerificationCode() {
-  return String(Math.floor(10000000 + Math.random() * 90000000));
+export function isVerificationApiConfigured() {
+  return Boolean(API_BASE_URL);
 }
 
 /**
- * Request a meal coupon for the given student and meal.
- * Falls back to demo-only frontend code generation when no backend API is configured.
- * @param {{ studentId: string, meal: string }} params
- * @returns {Promise<{ code: string, approved: boolean, status: string, isDemo: boolean }>}
+ * Validate a scanned mess QR code against the backend API.
+ * @param {{ studentId: string, meal: string, qrPayload: string }} params
+ * @returns {Promise<{ approved: boolean, code?: string, status: string, message?: string }>}
  */
-export async function requestMealCoupon({ studentId, meal }) {
-  if (!API_BASE_URL) {
+export async function validateScannedQr({ studentId, meal, qrPayload }) {
+  const payload = typeof qrPayload === 'string' ? qrPayload.trim() : '';
+  if (!payload) {
     return {
-      code: createDemoVerificationCode(),
-      approved: true,
-      status: 'DEMO_MODE',
-      isDemo: true
+      approved: false,
+      status: 'INVALID_QR',
+      message: 'Empty or unreadable QR code. Please scan a valid mess QR code.'
     };
   }
 
-  const response = await fetch(`${API_BASE_URL}/api/meals/redeem`, {
+  if (!API_BASE_URL) {
+    return {
+      approved: false,
+      status: 'API_NOT_CONFIGURED',
+      message: 'Backend QR validation API is not configured (VITE_API_BASE_URL). Server-side validation is required.'
+    };
+  }
+
+  const response = await fetch(`${API_BASE_URL}/api/meals/validate-qr`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json'
@@ -41,35 +45,52 @@ export async function requestMealCoupon({ studentId, meal }) {
     body: JSON.stringify({
       studentId,
       meal,
-      requestedAt: new Date().toISOString()
+      qrPayload: payload,
+      scannedAt: new Date().toISOString()
     })
   });
 
-  if (!response.ok) {
-    const errorPayload = await response.json().catch(() => ({}));
-    throw new Error(errorPayload.message || `Meal verification failed (${response.status})`);
+  const data = await response.json().catch(() => ({}));
+
+  if (!response.ok || !data.approved) {
+    return {
+      approved: false,
+      status: String(data.status || (response.status === 409 ? 'ALREADY_REDEEMED' : 'REJECTED')),
+      message: String(
+        data.message ||
+          (response.status === 409
+            ? 'This meal has already been redeemed.'
+            : 'Invalid or expired QR code. Please try again.')
+      )
+    };
   }
 
-  const data = await response.json();
+  if (!data.code) {
+    return {
+      approved: false,
+      status: 'MISSING_SERVER_CODE',
+      message: 'Server did not return a verification code.'
+    };
+  }
+
   return {
-    code: String(data.code || ''),
-    approved: Boolean(data.approved),
-    status: String(data.status || 'APPROVED'),
-    isDemo: false
+    approved: true,
+    code: String(data.code),
+    status: String(data.status || 'APPROVED')
   };
 }
 
 /**
  * Query server-side approval status for an existing verification code.
  * @param {{ studentId: string, meal: string, code: string }} params
- * @returns {Promise<{ approved: boolean, status: string, isDemo: boolean }>}
+ * @returns {Promise<{ approved: boolean, status: string, message?: string }>}
  */
 export async function checkMealApprovalStatus({ studentId, meal, code }) {
   if (!API_BASE_URL) {
     return {
-      approved: true,
-      status: 'DEMO_MODE',
-      isDemo: true
+      approved: false,
+      status: 'API_NOT_CONFIGURED',
+      message: 'Backend validation API is not configured.'
     };
   }
 
@@ -83,7 +104,6 @@ export async function checkMealApprovalStatus({ studentId, meal, code }) {
   const data = await response.json();
   return {
     approved: Boolean(data.approved),
-    status: String(data.status || 'UNKNOWN'),
-    isDemo: false
+    status: String(data.status || 'UNKNOWN')
   };
 }

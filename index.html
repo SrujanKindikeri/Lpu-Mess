@@ -40,6 +40,36 @@
     </section>
   </main>
 
+  <main id="scannerScreen" aria-hidden="true">
+    <section class="scanner-card">
+      <div class="scanner-header">
+        <div class="scanner-meal-badge" id="scannerMealTitle">Breakfast</div>
+        <p class="scanner-subtitle">Align the mess QR code inside the frame to verify your meal.</p>
+      </div>
+      <div class="scanner-viewport">
+        <video id="scannerVideo" playsinline muted autoplay></video>
+        <div class="scanner-overlay" aria-hidden="true">
+          <div class="scanner-frame">
+            <span class="scanner-corner tl"></span>
+            <span class="scanner-corner tr"></span>
+            <span class="scanner-corner bl"></span>
+            <span class="scanner-corner br"></span>
+            <span class="scanner-line"></span>
+          </div>
+        </div>
+        <div class="scanner-placeholder" id="scannerPlaceholder">
+          <p id="scannerPlaceholderText">Starting camera…</p>
+          <button class="scanner-retry" id="scannerRetryBtn" type="button" hidden>Retry Camera</button>
+        </div>
+      </div>
+      <div class="scanner-feedback" id="scannerFeedback" role="alert" hidden></div>
+      <div class="scanner-controls">
+        <button class="scanner-btn scanner-torch" id="torchButton" type="button" hidden>Flashlight: Off</button>
+        <button class="scanner-btn scanner-back" id="scannerBackButton" type="button">Back to Meals</button>
+      </div>
+    </section>
+  </main>
+
   <main id="receiptScreen">
     <article class="receipt">
       <section class="receipt-head">

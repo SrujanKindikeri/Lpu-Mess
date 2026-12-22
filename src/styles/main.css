@@ -10,7 +10,8 @@ body{display:flex;justify-content:center}
 .top-tab.active{color:#fff;font-weight:600}
 #mealCouponTab{position:absolute;left:50%;top:0;height:100%;transform:translateX(-50%);font-weight:400}
 #mealHistoryTab{margin-left:auto;font-weight:400}
-body.receipt-open #mealHistoryTab{display:none}
+body.receipt-open #mealHistoryTab,
+body.scanner-open #mealHistoryTab{display:none}
 #menuScreen{padding:16px}
 .menu-card{background:linear-gradient(112deg,#ff806f,#ffd36e);border-radius:12px;padding:24px 20px;color:#4b352e}
 .menu-profile{text-align:center;margin-bottom:28px}
@@ -25,6 +26,38 @@ body.receipt-open #mealHistoryTab{display:none}
 .meal{height:70px;border:0;border-radius:8px;background:linear-gradient(110deg,#ff806f,#ffd36e);font-size:18px;font-weight:600;color:#49362d;box-shadow:0 5px 8px #0003;cursor:pointer}
 .meal:last-child{grid-column:1}
 .meal:active{transform:scale(.98)}
+/* QR Scanner intermediate screen */
+#scannerScreen{display:none;padding:16px;background:#f7f7f7;min-height:calc(100vh - 54px)}
+.scanner-card{background:#fff;border:1px solid #d0d0d0;border-radius:14px;padding:16px;box-shadow:0 1px 6px #0002}
+.scanner-header{text-align:center;margin-bottom:14px}
+.scanner-meal-badge{display:inline-block;background:linear-gradient(110deg,#ff806f,#ffd36e);color:#49362d;font-size:18px;font-weight:700;padding:6px 18px;border-radius:20px;margin-bottom:8px}
+.scanner-subtitle{margin:0;font-size:14px;color:#555;line-height:1.4}
+.scanner-viewport{position:relative;width:100%;aspect-ratio:1/1;background:#111;border-radius:12px;overflow:hidden}
+#scannerVideo{width:100%;height:100%;object-fit:cover;display:block}
+.scanner-overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.32);pointer-events:none}
+.scanner-frame{position:relative;width:68%;height:68%;box-shadow:0 0 0 9999px rgba(0,0,0,.22)}
+.scanner-corner{position:absolute;width:24px;height:24px;border-color:#18b84d;border-style:solid;border-width:0}
+.scanner-corner.tl{top:0;left:0;border-top-width:4px;border-left-width:4px;border-top-left-radius:4px}
+.scanner-corner.tr{top:0;right:0;border-top-width:4px;border-right-width:4px;border-top-right-radius:4px}
+.scanner-corner.bl{bottom:0;left:0;border-bottom-width:4px;border-left-width:4px;border-bottom-left-radius:4px}
+.scanner-corner.br{bottom:0;right:0;border-bottom-width:4px;border-right-width:4px;border-bottom-right-radius:4px}
+.scanner-line{position:absolute;left:6px;right:6px;height:2px;background:#18b84d;box-shadow:0 0 8px #18b84d;top:10%;animation:scan-sweep 2.2s ease-in-out infinite}
+@keyframes scan-sweep{
+  0%,100%{top:10%}
+  50%{top:88%}
+}
+.scanner-placeholder{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;text-align:center;background:rgba(17,17,17,.88);color:#fff;gap:12px}
+.scanner-placeholder[hidden]{display:none}
+.scanner-placeholder p{margin:0;font-size:14px;line-height:1.45;color:#f0f0f0}
+.scanner-retry{border:0;border-radius:8px;padding:10px 18px;background:#18b84d;color:#fff;font-size:14px;font-weight:700;cursor:pointer}
+.scanner-feedback{margin-top:12px;padding:10px 12px;border-radius:8px;font-size:13px;line-height:1.4;font-weight:600;background:#fdecea;color:#9c123d;border:1px solid #f5c2c7}
+.scanner-feedback.is-info{background:#eef7ee;color:#002B04;border-color:#b7dfb9}
+.scanner-feedback[hidden]{display:none}
+.scanner-controls{display:flex;gap:10px;margin-top:14px}
+.scanner-btn{flex:1;height:44px;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer;border:1px solid #ccc;background:#fff;color:#303030}
+.scanner-btn[hidden]{display:none}
+.scanner-torch.is-on{background:#303030;color:#ffd36e;border-color:#303030}
+.scanner-back{background:#303030;color:#fff;border-color:#303030}
 /* Receipt screen, proportioned to the supplied phone screenshot */
 #receiptScreen{display:none;padding:10px 19px 28px;background:#f7f7f7;min-height:calc(100vh - 54px)}
 .receipt{background:#fff;border:1px solid #d0d0d0;border-radius:17px;box-shadow:0 1px 6px #0002;overflow:hidden}
