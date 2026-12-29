@@ -42,36 +42,78 @@
   </main>
 
   <main id="receiptScreen">
-    <article class="receipt">
-      <section class="receipt-head">
-        <div class="identity">
-          <img class="portrait" src="/assets/student-avatar.jpg" alt="Kindikeri Srujan Kumar Reddy" width="135" height="135" decoding="async">
-          <div>
-            <div class="meal-title" id="receiptMeal">Dinner</div>
-            <div class="student-line">12302886:Kindikeri<br>Srujan Kumar Reddy<br>Mess-1 BH-1</div>
+    <article class="receipt" id="receiptCard">
+      <div class="countdown-badge" id="countdownBadge" aria-live="polite" title="Remaining validity">
+        <span id="countdownTimer">—</span>
+      </div>
+
+      <section class="receipt-media-grid">
+        <div class="media-col">
+          <div class="media-box">
+            <img class="portrait-square" src="/assets/student-avatar.jpg" alt="Kindikeri Srujan Kumar Reddy" width="140" height="140" decoding="async">
+          </div>
+          <div class="media-primary">12302886</div>
+          <div class="media-secondary">Kindikeri Srujan Kumar Reddy</div>
+        </div>
+        <div class="media-col">
+          <div class="media-box qr-box">
+            <canvas id="receiptQrCanvas" class="qr-canvas" aria-label="Meal Authorization QR Code"></canvas>
+          </div>
+          <div class="media-primary" id="receiptMeal">Dinner</div>
+          <div class="media-secondary">Mess-1 BH-1</div>
+        </div>
+      </section>
+
+      <section class="academic-info">
+        <div class="academic-row"><strong>Program:</strong> P132-NNP:B.Tech. (CSE - AI and ML)(2023)</div>
+        <div class="academic-row"><strong>Assigned Mess:</strong> Your Assigned Mess - Mess-1 BH-1</div>
+      </section>
+
+      <section class="datetime-section">
+        <div class="datetime-grid">
+          <div class="datetime-cell">
+            <span class="datetime-label">Date</span>
+            <strong id="mealDate">—</strong>
+          </div>
+          <div class="datetime-cell">
+            <span class="datetime-label">Time</span>
+            <strong id="mealTime">—</strong>
           </div>
         </div>
-        <div class="program">P132-NNP:B.Tech. (CSE - AI and ML)(2023)</div>
-        <div class="approved">Meal Approved</div>
+        <div class="code-row"><span>Verification Code</span><span id="verificationCode">—</span></div>
       </section>
+
+      <section class="approval-header">
+        <div class="approved" id="approvalHeading">Meal Approved</div>
+        <button class="rate receipt-rate" type="button">⭐ RATE US</button>
+      </section>
+
       <section class="accepted-frame">
         <div class="accepted-inner">
-          <div class="accepted-stamp"><span class="check">✓</span><span>ACCEPTED</span></div>
+          <div class="accepted-stamp"><span class="check">✓</span><span id="acceptedLabel">ACCEPTED</span></div>
         </div>
-      </section>
-      <section class="family-details">
-        <div class="detail"><strong>Father's Name</strong>Chennakesava Reddy Pasam (995939273)</div>
-        <div class="detail"><strong>Mother's Name</strong>Naga Pushpa Latha Pasam ()</div>
-        <div class="detail"><strong>Program Name</strong>P132-NNP:B.Tech. (CSE - AI and ML)(2023)</div>
-        <div class="detail"><strong>Hostel</strong>Boys Hostel-01 - B316-Bed C (Standard Air Conditioned 4 Seater)</div>
-      </section>
-      <section class="meta">
-        <div class="meta-row"><strong>Date</strong><span id="mealDate">—</span></div>
-        <div class="meta-row"><strong>Time</strong><span id="mealTime">—</span></div>
-        <div class="code-row"><span>Verification Code</span><span id="verificationCode">—</span></div>
       </section>
     </article>
   </main>
+
+  <div id="ratingModal" class="rating-modal" role="dialog" aria-modal="true" aria-labelledby="ratingModalTitle" hidden>
+    <div class="rating-card">
+      <h2 id="ratingModalTitle" class="rating-title">Rate Your Mess Meal</h2>
+      <div class="rating-stars" id="ratingStars" role="radiogroup" aria-label="Star rating">
+        <button type="button" class="star-btn" data-star="1" aria-label="1 star">★</button>
+        <button type="button" class="star-btn" data-star="2" aria-label="2 stars">★</button>
+        <button type="button" class="star-btn" data-star="3" aria-label="3 stars">★</button>
+        <button type="button" class="star-btn" data-star="4" aria-label="4 stars">★</button>
+        <button type="button" class="star-btn" data-star="5" aria-label="5 stars">★</button>
+      </div>
+      <textarea id="ratingComment" class="rating-comment" rows="3" placeholder="Optional feedback..."></textarea>
+      <p id="ratingStatus" class="rating-status" hidden></p>
+      <div class="rating-actions">
+        <button type="button" id="ratingCloseBtn" class="rating-cancel">Close</button>
+        <button type="button" id="ratingSubmitBtn" class="rating-submit">Submit</button>
+      </div>
+    </div>
+  </div>
 
   <section id="scannerScreen" class="scanner-screen" aria-label="QR Code Scanner" hidden>
     <video id="scannerVideo" class="scanner-video" playsinline muted autoplay></video>

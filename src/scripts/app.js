@@ -1,5 +1,6 @@
 import '../styles/main.css';
-import { requestMealCoupon } from '../services/mealVerification.js';
+import QRCode from 'qrcode';
+import { requestMealCoupon, submitMealRating } from '../services/mealVerification.js';
 import { startScanner, stopScanner } from './qrScanner.js';
 
 const STUDENT_ID = '12302886';
@@ -8,6 +9,11 @@ const VALID_MEALS = new Set(['Breakfast', 'Lunch', 'Dinner']);
 
 const menuScreen = document.getElementById('menuScreen');
 const receiptScreen = document.getElementById('receiptScreen');
+const receiptCard = document.getElementById('receiptCard');
+const receiptQrCanvas = document.getElementById('receiptQrCanvas');
+const countdownTimerEl = document.getElementById('countdownTimer');
+const approvalHeadingEl = document.getElementById('approvalHeading');
+const acceptedLabelEl = document.getElementById('acceptedLabel');
 const scannerScreen = document.getElementById('scannerScreen');
 const scannerVideo = document.getElementById('scannerVideo');
 const scannerBox = document.getElementById('scannerBox');
@@ -28,10 +34,21 @@ const stampEl = document.querySelector('.accepted-stamp');
 const stampLabelEl = document.querySelector('.accepted-stamp > span:last-child');
 const checkEl = document.querySelector('.check');
 
+const ratingModal = document.getElementById('ratingModal');
+const ratingStars = document.querySelectorAll('.star-btn');
+const ratingCommentEl = document.getElementById('ratingComment');
+const ratingStatusEl = document.getElementById('ratingStatus');
+const ratingCloseBtn = document.getElementById('ratingCloseBtn');
+const ratingSubmitBtn = document.getElementById('ratingSubmitBtn');
+
 let pendingMeal = null;
+let activeMeal = null;
 let liveClock = null;
+let countdownInterval = null;
+let activeExpiresAt = 0;
 let isScannerOpen = false;
 let isValidatingScan = false;
+let selectedRating = 5;
 
 const dateFormatter = new Intl.DateTimeFormat('en-IN', {
   day: '2-digit',
@@ -66,6 +83,68 @@ function stopLiveClock() {
   }
 }
 
+function stopCountdown() {
+  if (countdownInterval) {
+    clearInterval(countdownInterval);
+    countdownInterval = null;
+  }
+}
+
+function applyExpiredState() {
+  stopCountdown();
+  clearTicketSession();
+  if (receiptCard) receiptCard.classList.add('is-expired');
+  if (countdownTimerEl) countdownTimerEl.textContent = '0';
+  if (approvalHeadingEl) approvalHeadingEl.textContent = 'Authorization Expired';
+  if (acceptedLabelEl) acceptedLabelEl.textContent = 'EXPIRED';
+  if (checkEl) checkEl.textContent = '!';
+}
+
+function resetApprovedState() {
+  if (receiptCard) receiptCard.classList.remove('is-expired');
+  if (approvalHeadingEl) approvalHeadingEl.textContent = 'Meal Approved';
+  if (acceptedLabelEl) acceptedLabelEl.textContent = 'ACCEPTED';
+  if (checkEl) checkEl.textContent = '✓';
+}
+
+function updateCountdownDisplay() {
+  if (!activeExpiresAt) return;
+  const remaining = Math.max(0, Math.ceil((activeExpiresAt - Date.now()) / 1000));
+  if (countdownTimerEl) {
+    countdownTimerEl.textContent = String(remaining);
+  }
+  if (remaining <= 0) {
+    applyExpiredState();
+  }
+}
+
+function startCountdown(expiresAt) {
+  stopCountdown();
+  activeExpiresAt = expiresAt;
+  resetApprovedState();
+  updateCountdownDisplay();
+  if (expiresAt > Date.now()) {
+    countdownInterval = setInterval(updateCountdownDisplay, 1000);
+  }
+}
+
+async function renderReceiptQr(qrToken) {
+  if (!receiptQrCanvas || !qrToken) return;
+  try {
+    await QRCode.toCanvas(receiptQrCanvas, qrToken, {
+      width: 280,
+      margin: 1,
+      errorCorrectionLevel: 'M',
+      color: {
+        dark: '#000000',
+        light: '#ffffff'
+      }
+    });
+  } catch (error) {
+    console.error('Failed to render QR code:', error);
+  }
+}
+
 function restartAcceptedAnimation() {
   const animatedEls = [stampEl, stampLabelEl, checkEl];
   animatedEls.forEach((el) => {
@@ -79,9 +158,12 @@ function restartAcceptedAnimation() {
   });
 }
 
-function saveTicketSession(meal, code) {
+function saveTicketSession(meal, code, qrToken, expiresAt) {
   try {
-    sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({ meal, code }));
+    sessionStorage.setItem(
+      SESSION_STORAGE_KEY,
+      JSON.stringify({ meal, code, qrToken, expiresAt })
+    );
   } catch {
     // Ignore storage errors in private browsing or restricted contexts.
   }
@@ -100,11 +182,19 @@ function loadTicketSession() {
     const raw = sessionStorage.getItem(SESSION_STORAGE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
-    if (parsed && VALID_MEALS.has(parsed.meal) && typeof parsed.code === 'string') {
+    if (
+      parsed &&
+      VALID_MEALS.has(parsed.meal) &&
+      typeof parsed.code === 'string' &&
+      typeof parsed.qrToken === 'string' &&
+      typeof parsed.expiresAt === 'number' &&
+      parsed.expiresAt > Date.now()
+    ) {
       return parsed;
     }
+    clearTicketSession();
   } catch {
-    // Ignore invalid session data.
+    clearTicketSession();
   }
   return null;
 }
@@ -145,8 +235,11 @@ async function handleDetectedQr(qrPayload) {
       qrPayload
     });
     const approvedMeal = pendingMeal;
+    const expiresAt = Date.now() + result.expiresInSeconds * 1000;
     closeScanner({ updateHistory: false });
-    showReceiptView(approvedMeal, result.code, { replaceHistory: true });
+    showReceiptView(approvedMeal, result.code, result.qrToken, expiresAt, {
+      replaceHistory: true
+    });
   } catch (error) {
     isValidatingScan = false;
     setScannerFeedback(error.message || 'Invalid QR code. Please scan again.');
@@ -180,16 +273,19 @@ function openScanner(meal) {
   launchCameraForScanner();
 }
 
-function showReceiptView(meal, code, { pushHistory = true, replaceHistory = false } = {}) {
+function showReceiptView(meal, code, qrToken, expiresAt, { pushHistory = true, replaceHistory = false } = {}) {
   document.body.classList.add('receipt-open');
+  activeMeal = meal;
   receiptMealEl.textContent = meal;
   verificationCodeEl.textContent = code;
+  renderReceiptQr(qrToken);
   startLiveClock();
+  startCountdown(expiresAt);
   receiptScreen.classList.remove('is-closing');
   menuScreen.style.display = 'none';
   receiptScreen.style.display = 'block';
   restartAcceptedAnimation();
-  saveTicketSession(meal, code);
+  saveTicketSession(meal, code, qrToken, expiresAt);
   if (replaceHistory) {
     window.history.replaceState({ view: 'receipt', meal }, '');
   } else if (pushHistory && window.history.state?.view !== 'receipt') {
@@ -202,9 +298,12 @@ function showMenuView({ updateHistory = false } = {}) {
   document.body.classList.remove('receipt-open');
   receiptScreen.classList.add('is-closing');
   stopLiveClock();
+  stopCountdown();
+  activeExpiresAt = 0;
   receiptScreen.style.display = 'none';
   menuScreen.style.display = 'block';
   pendingMeal = null;
+  activeMeal = null;
   clearTicketSession();
   if (updateHistory && window.history.state?.view === 'receipt') {
     window.history.back();
@@ -212,11 +311,74 @@ function showMenuView({ updateHistory = false } = {}) {
   window.scrollTo(0, 0);
 }
 
+function updateStarSelection(value) {
+  selectedRating = value;
+  ratingStars.forEach((btn) => {
+    const starValue = Number(btn.dataset.star);
+    btn.classList.toggle('active', starValue <= value);
+  });
+}
+
+function openRatingModal() {
+  if (!ratingModal) return;
+  updateStarSelection(5);
+  if (ratingCommentEl) ratingCommentEl.value = '';
+  if (ratingStatusEl) {
+    ratingStatusEl.textContent = '';
+    ratingStatusEl.hidden = true;
+  }
+  ratingModal.hidden = false;
+}
+
+function closeRatingModal() {
+  if (!ratingModal) return;
+  ratingModal.hidden = true;
+}
+
 document.querySelectorAll('.meal').forEach((button) => {
   button.addEventListener('click', (event) => {
     event.preventDefault();
     openScanner(button.dataset.meal);
   });
+});
+
+document.querySelectorAll('.rate').forEach((button) => {
+  button.addEventListener('click', (event) => {
+    event.preventDefault();
+    openRatingModal();
+  });
+});
+
+ratingStars.forEach((btn) => {
+  btn.addEventListener('click', () => {
+    updateStarSelection(Number(btn.dataset.star));
+  });
+});
+
+ratingCloseBtn?.addEventListener('click', closeRatingModal);
+ratingModal?.addEventListener('click', (event) => {
+  if (event.target === ratingModal) closeRatingModal();
+});
+
+ratingSubmitBtn?.addEventListener('click', async () => {
+  try {
+    await submitMealRating({
+      studentId: STUDENT_ID,
+      meal: activeMeal,
+      rating: selectedRating,
+      comment: ratingCommentEl?.value.trim() || ''
+    });
+    if (ratingStatusEl) {
+      ratingStatusEl.textContent = 'Thank you for your feedback!';
+      ratingStatusEl.hidden = false;
+    }
+    setTimeout(closeRatingModal, 900);
+  } catch (error) {
+    if (ratingStatusEl) {
+      ratingStatusEl.textContent = error.message || 'Unable to submit rating.';
+      ratingStatusEl.hidden = false;
+    }
+  }
 });
 
 scannerCloseButton.addEventListener('click', (event) => {
@@ -265,25 +427,34 @@ document.addEventListener('visibilitychange', () => {
     launchCameraForScanner();
   } else if (!document.hidden && receiptScreen.style.display === 'block') {
     updateLiveDateTime();
+    updateCountdownDisplay();
   }
 });
 
 window.addEventListener('focus', () => {
   if (receiptScreen.style.display === 'block') {
     updateLiveDateTime();
+    updateCountdownDisplay();
   }
 });
 
 window.addEventListener('pageshow', () => {
   if (receiptScreen.style.display === 'block') {
     updateLiveDateTime();
+    updateCountdownDisplay();
   }
 });
 
-// Restore open receipt across browser refreshes with live date and time.
+// Restore open receipt across browser refreshes with live date, time, and remaining validity.
 const savedTicket = loadTicketSession();
 if (savedTicket) {
-  showReceiptView(savedTicket.meal, savedTicket.code, { pushHistory: false });
+  showReceiptView(
+    savedTicket.meal,
+    savedTicket.code,
+    savedTicket.qrToken,
+    savedTicket.expiresAt,
+    { pushHistory: false }
+  );
 }
 
 function updateOrientationBanner() {
