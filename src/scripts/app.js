@@ -31,7 +31,6 @@ const messPassCloseButton = document.getElementById('messPassCloseButton');
 const backButton = document.getElementById('backButton');
 const mealCouponTab = document.getElementById('mealCouponTab');
 const mealHistoryTab = document.getElementById('mealHistoryTab');
-const mealButtons = document.querySelectorAll('.meal');
 const mealAvailabilityNotice = document.getElementById('mealAvailabilityNotice');
 const mealAvailabilityTitle = document.getElementById('mealAvailabilityTitle');
 const mealAvailabilityTiming = document.getElementById('mealAvailabilityTiming');
@@ -306,27 +305,14 @@ function hideMealUnavailableNotice() {
   }
 }
 
-function syncMealButtonStates(mealsMap) {
-  mealButtons.forEach((button) => {
-    const meal = button.dataset.meal;
-    const info = mealsMap?.[meal] || getLocalMealAvailability(meal);
-    const unavailable = !info?.available;
-    button.classList.toggle('is-unavailable', unavailable);
-    button.setAttribute('aria-disabled', String(unavailable));
-  });
-}
-
 async function refreshMealAvailability() {
-  const mealsMap = await fetchMealAvailability();
-  syncMealButtonStates(mealsMap);
-  return mealsMap;
+  return fetchMealAvailability();
 }
 
 function openScanner(meal) {
   if (!VALID_MEALS.has(meal) || isScannerOpen) return;
   const info = getLocalMealAvailability(meal);
   if (!info.available) {
-    syncMealButtonStates();
     showMealUnavailableNotice(info);
     return;
   }
@@ -557,7 +543,6 @@ async function requestPortraitOrientation() {
 
 requestPortraitOrientation();
 updateOrientationBanner();
-syncMealButtonStates();
 refreshMealAvailability();
 setInterval(refreshMealAvailability, 30000);
 

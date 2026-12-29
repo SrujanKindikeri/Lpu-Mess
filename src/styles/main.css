@@ -25,7 +25,6 @@ body.receipt-open .topbar{display:none}
 .meal{height:clamp(50px,13.5vw,58px);border:0;border-radius:6px;background:linear-gradient(110deg,#ff806f,#ffd36e);font-size:clamp(15px,4vw,17px);font-weight:500;color:#2b1d17;box-shadow:0 4px 8px rgba(0,0,0,.22);cursor:pointer}
 .meal:last-child{grid-column:1}
 .meal:active{transform:scale(.98)}
-.meal.is-unavailable{opacity:.65}
 .meal-notice{
   margin:14px clamp(10px,3.5vw,18px) 0;
   padding:11px 14px;
