@@ -4,6 +4,10 @@ import { evaluateMealAvailability, evaluateAllMeals, getIstDateParts, VALID_MEAL
 
 export const MAX_SCANS_PER_MEAL = 3;
 
+const STUDENT_ALLOCATED_MESS = {
+  '12302886': 'Mess-1 BH-1'
+};
+
 const runtimeHolidays = new Map();
 const mealScanCounts = new Map();
 const keyLocks = new Map();
@@ -157,6 +161,49 @@ export function buildRedemptionKey(studentId, dateIst, meal) {
   return `mess:scans:${studentId}:${dateIst}:${meal}`;
 }
 
+function normalizeMessName(value) {
+  return String(value || '')
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, ' ');
+}
+
+function extractMessFromQr(qrPayload) {
+  const trimmed = String(qrPayload || '').trim();
+  if (trimmed.startsWith('{')) {
+    try {
+      const parsed = JSON.parse(trimmed);
+      const candidate = parsed?.mess || parsed?.messName || parsed?.messId;
+      if (typeof candidate === 'string' && candidate.trim()) {
+        return candidate.trim();
+      }
+    } catch {
+      // Fall through to text matching.
+    }
+  }
+  const match = trimmed.match(/mess[-\s_]*\d+(?:\s*[a-z]{1,4}[-\s_]*\d+)?/i);
+  return match ? match[0].trim() : null;
+}
+
+export function validateMessAllocation(studentId, qrPayload) {
+  const allocatedMess = STUDENT_ALLOCATED_MESS[studentId];
+  if (!allocatedMess) {
+    return { valid: false, allocatedMess: null, scannedMess: null };
+  }
+  const scannedMess = extractMessFromQr(qrPayload);
+  if (!scannedMess) {
+    // Generic mess QR without an explicit mess tag is treated as valid only for allocated students.
+    return { valid: true, allocatedMess, scannedMess: allocatedMess };
+  }
+  const normAllocated = normalizeMessName(allocatedMess);
+  const normScanned = normalizeMessName(scannedMess);
+  const matches =
+    normScanned === normAllocated ||
+    normAllocated.startsWith(normScanned) ||
+    normScanned.startsWith(normAllocated);
+  return { valid: matches, allocatedMess, scannedMess };
+}
+
 export async function getAvailabilitySnapshot(now = new Date(), studentId = '') {
   const holidays = getHolidays();
   const ist = getIstDateParts(now);
@@ -220,6 +267,21 @@ export async function redeemMealRequest({ studentId, meal, qrPayload, now = new 
         code: 'MEAL_UNAVAILABLE',
         message: availability.message,
         nextAvailableText: availability.nextAvailableText,
+        availability
+      }
+    };
+  }
+
+  const allocation = validateMessAllocation(cleanStudentId, cleanQr);
+  if (!allocation.valid) {
+    return {
+      statusCode: 403,
+      body: {
+        approved: false,
+        code: 'MESS_NOT_ALLOCATED',
+        message: 'Dear Student, This mess is not allocated to you. Please report to your concerned Hostel Warden.',
+        allocatedMess: allocation.allocatedMess,
+        scannedMess: allocation.scannedMess,
         availability
       }
     };

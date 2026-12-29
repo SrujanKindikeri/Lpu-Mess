@@ -53,6 +53,10 @@ const ratingCommentEl = document.getElementById('ratingComment');
 const ratingStatusEl = document.getElementById('ratingStatus');
 const ratingCloseBtn = document.getElementById('ratingCloseBtn');
 const ratingSubmitBtn = document.getElementById('ratingSubmitBtn');
+const mealTimeErrorModal = document.getElementById('mealTimeErrorModal');
+const mealTimeErrorTitle = document.getElementById('mealTimeErrorTitle');
+const mealTimeErrorTiming = document.getElementById('mealTimeErrorTiming');
+const mealTimeErrorCloseBtn = document.getElementById('mealTimeErrorCloseBtn');
 
 let pendingMeal = null;
 let activeMeal = null;
@@ -275,9 +279,8 @@ function startScannerWatchdog() {
     if (!isScannerOpen || !pendingMeal || isValidatingScan) return;
     const info = getLocalMealAvailability(pendingMeal, STUDENT_ID);
     if (!info.available) {
-      const expiredMeal = pendingMeal;
       closeScanner({ updateHistory: false });
-      showWrongTimeView(expiredMeal, info);
+      showMealTimeErrorScreen(info);
     } else if (info.limitReached) {
       closeScanner({ updateHistory: false });
       showScanLimitNotice(pendingMeal, info);
@@ -304,9 +307,8 @@ async function handleDetectedQr(qrPayload) {
   if (!isScannerOpen || isValidatingScan || !pendingMeal) return;
   const liveInfo = getLocalMealAvailability(pendingMeal, STUDENT_ID);
   if (!liveInfo.available) {
-    const expiredMeal = pendingMeal;
     closeScanner({ updateHistory: false });
-    showWrongTimeView(expiredMeal, liveInfo);
+    showMealTimeErrorScreen(liveInfo);
     return;
   }
   if (liveInfo.limitReached) {
@@ -335,9 +337,14 @@ async function handleDetectedQr(qrPayload) {
     isValidatingScan = false;
     const postCheck = getLocalMealAvailability(pendingMeal, STUDENT_ID);
     if (error.code === 'MEAL_UNAVAILABLE' || !postCheck.available) {
-      const expiredMeal = pendingMeal;
       closeScanner({ updateHistory: false });
-      showWrongTimeView(expiredMeal, postCheck);
+      showMealTimeErrorScreen(postCheck);
+      return;
+    }
+    if (error.code === 'MESS_NOT_ALLOCATED') {
+      const deniedMeal = pendingMeal;
+      closeScanner({ updateHistory: false });
+      showMessAllocationErrorView(deniedMeal, postCheck);
       return;
     }
     if (error.code === 'SCAN_LIMIT_REACHED' || postCheck.limitReached) {
@@ -407,12 +414,32 @@ async function refreshMealAvailability() {
   return fetchMealAvailability(STUDENT_ID);
 }
 
+function showMealTimeErrorScreen(info) {
+  if (!mealTimeErrorModal) {
+    showMealUnavailableNotice(info);
+    return;
+  }
+  if (mealTimeErrorTitle) {
+    mealTimeErrorTitle.textContent = info.message || `${info.meal} is currently unavailable.`;
+  }
+  if (mealTimeErrorTiming) {
+    mealTimeErrorTiming.textContent = info.nextAvailableText || '';
+  }
+  mealTimeErrorModal.hidden = false;
+}
+
+function closeMealTimeErrorScreen() {
+  if (mealTimeErrorModal) {
+    mealTimeErrorModal.hidden = true;
+  }
+}
+
 async function openScanner(meal) {
   if (!VALID_MEALS.has(meal) || isScannerOpen || isCheckingAvailability) return;
 
   const localInfo = getLocalMealAvailability(meal, STUDENT_ID);
   if (!localInfo.available) {
-    showWrongTimeView(meal, localInfo);
+    showMealTimeErrorScreen(localInfo);
     return;
   }
   if (localInfo.limitReached) {
@@ -433,7 +460,7 @@ async function openScanner(meal) {
   }
 
   if (!serverInfo.available) {
-    showWrongTimeView(meal, serverInfo);
+    showMealTimeErrorScreen(serverInfo);
     return;
   }
   if (serverInfo.limitReached) {
@@ -442,6 +469,7 @@ async function openScanner(meal) {
   }
 
   hideMealUnavailableNotice();
+  closeMealTimeErrorScreen();
   pendingMeal = meal;
   isScannerOpen = true;
   isValidatingScan = false;
@@ -453,7 +481,7 @@ async function openScanner(meal) {
   launchCameraForScanner();
 }
 
-function showWrongTimeView(meal, info) {
+function showMessAllocationErrorView(meal, info) {
   document.body.classList.add('receipt-open');
   activeMeal = meal;
   receiptMealEl.textContent = meal;
@@ -464,7 +492,7 @@ function showWrongTimeView(meal, info) {
   if (verificationFooterEl) verificationFooterEl.hidden = true;
   verificationCodeEl.textContent = '—';
   const deniedToken = JSON.stringify({
-    status: 'UNAVAILABLE',
+    status: 'MESS_NOT_ALLOCATED',
     meal: meal.toUpperCase(),
     date: info?.dateIst || ''
   });
@@ -572,6 +600,10 @@ ratingStars.forEach((btn) => {
 ratingCloseBtn?.addEventListener('click', closeRatingModal);
 ratingModal?.addEventListener('click', (event) => {
   if (event.target === ratingModal) closeRatingModal();
+});
+mealTimeErrorCloseBtn?.addEventListener('click', closeMealTimeErrorScreen);
+mealTimeErrorModal?.addEventListener('click', (event) => {
+  if (event.target === mealTimeErrorModal) closeMealTimeErrorScreen();
 });
 
 ratingSubmitBtn?.addEventListener('click', async () => {

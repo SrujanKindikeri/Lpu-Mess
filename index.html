@@ -164,6 +164,15 @@
     </div>
   </div>
 
+  <div id="mealTimeErrorModal" class="rating-modal" role="dialog" aria-modal="true" aria-labelledby="mealTimeErrorTitle" hidden>
+    <div class="meal-time-error-card">
+      <div class="meal-time-error-icon" aria-hidden="true">!</div>
+      <h2 id="mealTimeErrorTitle" class="meal-time-error-title">Meal Currently Unavailable</h2>
+      <p id="mealTimeErrorTiming" class="meal-time-error-timing"></p>
+      <button type="button" id="mealTimeErrorCloseBtn" class="meal-time-error-btn">Back to Meal Coupon</button>
+    </div>
+  </div>
+
   <section id="scannerScreen" class="scanner-screen" aria-label="QR Code Scanner" hidden>
     <video id="scannerVideo" class="scanner-video" playsinline muted autoplay></video>
     <div class="scanner-overlay">

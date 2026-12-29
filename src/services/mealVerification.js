@@ -167,6 +167,12 @@ export async function requestMealCoupon({ studentId, meal, qrPayload }) {
       err.code = 'MEAL_UNAVAILABLE';
       throw err;
     }
+    const messMatch = normalizedPayload.match(/mess[-\s_]*(\d+)/i);
+    if (messMatch && messMatch[1] !== '1') {
+      const err = new Error('Dear Student, This mess is not allocated to you. Please report to your concerned Hostel Warden.');
+      err.code = 'MESS_NOT_ALLOCATED';
+      throw err;
+    }
     if (localAvailability.limitReached) {
       const err = new Error('You have reached the maximum of 3 meal scans for this session.');
       err.code = 'SCAN_LIMIT_REACHED';

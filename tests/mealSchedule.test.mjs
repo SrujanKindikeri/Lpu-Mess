@@ -176,3 +176,54 @@ test('Backend enforces holiday calendar and window expiration boundary without i
   assert.equal(exactClose.body.qrToken, undefined);
   assert.equal(exactClose.body.code, 'MEAL_UNAVAILABLE');
 });
+
+test('All 10 required timing & mess-allocation scenarios', async () => {
+  clearRedeemedMealsForTest();
+
+  // 1. At 7:36 AM (working day), Lunch is unavailable
+  assert.equal(evaluateMealAvailability('Lunch', istDate('2026-12-29T07:36:00')).available, false);
+  // 2. At 8:00 AM on a working day, Breakfast is available
+  assert.equal(evaluateMealAvailability('Breakfast', istDate('2026-12-29T08:00:00')).available, true);
+  // 3. At 9:30 AM, Breakfast is unavailable
+  assert.equal(evaluateMealAvailability('Breakfast', istDate('2026-12-29T09:30:00')).available, false);
+  // 4. At 11:30 AM on a working day, Lunch is available
+  assert.equal(evaluateMealAvailability('Lunch', istDate('2026-12-29T11:30:00')).available, true);
+  // 5. At 12:00 PM on Sunday, Lunch is unavailable
+  assert.equal(evaluateMealAvailability('Lunch', istDate('2026-12-27T12:00:00')).available, false);
+  // 6. At 12:30 PM on Sunday, Lunch is available
+  assert.equal(evaluateMealAvailability('Lunch', istDate('2026-12-27T12:30:00')).available, true);
+  // 7. At 3:00 PM, Lunch is unavailable
+  assert.equal(evaluateMealAvailability('Lunch', istDate('2026-12-29T15:00:00')).available, false);
+  // 8. At 7:30 PM, Dinner is available
+  assert.equal(evaluateMealAvailability('Dinner', istDate('2026-12-29T19:30:00')).available, true);
+
+  // 9. Incorrect mess allocation -> MESS_NOT_ALLOCATED without consuming scan count
+  const wrongMess = await redeemMealRequest({
+    studentId: '12302886',
+    meal: 'Breakfast',
+    qrPayload: JSON.stringify({ mess: 'Mess-2 BH-2' }),
+    now: istDate('2026-12-29T08:00:00')
+  });
+  assert.equal(wrongMess.statusCode, 403);
+  assert.equal(wrongMess.body.approved, false);
+  assert.equal(wrongMess.body.code, 'MESS_NOT_ALLOCATED');
+  assert.equal(
+    wrongMess.body.message,
+    'Dear Student, This mess is not allocated to you. Please report to your concerned Hostel Warden.'
+  );
+
+  // Verify wrong mess did not consume any scan allowance
+  const snap = await getAvailabilitySnapshot(istDate('2026-12-29T08:00:00'), '12302886');
+  assert.equal(snap.meals.Breakfast.scanCount, 0);
+
+  // 10. Correct mess allocation + valid meal timing -> approved
+  const rightMess = await redeemMealRequest({
+    studentId: '12302886',
+    meal: 'Breakfast',
+    qrPayload: JSON.stringify({ mess: 'Mess-1 BH-1' }),
+    now: istDate('2026-12-29T08:00:00')
+  });
+  assert.equal(rightMess.statusCode, 200);
+  assert.equal(rightMess.body.approved, true);
+  assert.equal(rightMess.body.scanCount, 1);
+});
