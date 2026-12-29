@@ -13,7 +13,7 @@
 
 const API_BASE_URL = (import.meta.env?.VITE_API_BASE_URL || '').trim().replace(/\/+$/, '');
 
-const DEMO_VALIDITY_SECONDS = 20;
+const DEMO_VALIDITY_SECONDS = 30;
 
 function createDemoVerificationCode() {
   return String(Math.floor(10000000 + Math.random() * 90000000));

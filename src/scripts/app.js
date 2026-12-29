@@ -99,6 +99,9 @@ function applyExpiredState() {
   if (approvalHeadingEl) approvalHeadingEl.textContent = 'Authorization Expired';
   if (acceptedLabelEl) acceptedLabelEl.textContent = 'EXPIRED';
   if (checkEl) checkEl.textContent = '!';
+  if (receiptScreen.style.display === 'block') {
+    showMenuView({ updateHistory: true });
+  }
 }
 
 function resetApprovedState() {
