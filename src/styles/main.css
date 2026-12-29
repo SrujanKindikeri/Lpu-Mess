@@ -121,84 +121,66 @@ body.receipt-open .topbar{display:none}
   transform:translate(-50%,-50%);
   transform-origin:center;
   border:3px solid #222;border-radius:32px;
-  padding:6px 13px 6px 7px;display:flex;align-items:center;gap:8px;
+  padding:6px 14px 6px 7px;display:flex;align-items:center;gap:8px;
   font-size:clamp(20px,5.5vw,25px);font-weight:900;color:#168f42;letter-spacing:.3px;
   white-space:nowrap;background:#fff;
   will-change:transform,opacity;
-  animation:pill-cycle 3.05s linear infinite;
+  animation:pill-reveal .45s ease-out both;
 }
-.accepted-stamp>span:last-child{
-  display:inline-block;transform-origin:left center;
-  will-change:transform,opacity;
-  animation:label-cycle 3.05s linear infinite;
+.accepted-word{
+  display:inline-flex;align-items:baseline;
+}
+.accepted-letter{
+  display:inline-block;
+  will-change:transform;
+  animation:letterWave 1.2s ease-in-out infinite;
+  animation-delay:calc(var(--i,0) * 0.08s);
 }
 .check{
   position:relative;z-index:2;flex:0 0 clamp(32px,8.5vw,39px);
   width:clamp(32px,8.5vw,39px);height:clamp(32px,8.5vw,39px);border-radius:50%;
-  background:#18b84d;color:white;border:2px solid #222;
-  display:grid;place-items:center;font-size:clamp(24px,6.5vw,30px);line-height:1;
-  will-change:transform,opacity;
-  animation:check-cycle 3.05s linear infinite;
+  background:#18b84d;border:2px solid #222;
+  display:grid;place-items:center;
+  will-change:transform;
+  animation:check-pop-pulse 2.4s ease-in-out infinite;
 }
-.accepted-inner::before{
-  content:"";position:absolute;left:50%;top:50%;
-  width:22px;height:22px;border:2px solid #bfc3c1;border-radius:50%;
-  transform:translate(-50%,-50%) scale(.7);opacity:0;
-  will-change:transform,opacity;
-  animation:ring-cycle 3.05s linear infinite;
+.check-svg{
+  width:62%;height:62%;display:block;
 }
-.accepted-inner::after{
-  content:"✓";position:absolute;left:50%;top:50%;
-  width:48px;height:48px;border:2px solid #222;border-radius:50%;
-  background:#18b84d;display:grid;place-items:center;
-  color:transparent;font-size:32px;font-weight:700;line-height:1;
-  transform:translate(-50%,-50%) scale(.4);
-  opacity:0;
-  will-change:transform,opacity;
-  animation:dot-cycle 3.05s linear infinite,check-glyph 3.05s linear infinite;
+.check-path{
+  stroke-dasharray:24;
+  stroke-dashoffset:24;
+  animation:check-draw 2.4s ease-in-out infinite;
 }
-@keyframes pill-cycle{
-  0%,25%{opacity:1;transform:translate(-50%,-50%) scaleX(1)}
-  31%,42%{opacity:0;transform:translate(-50%,-50%) scaleX(.08)}
-  69%{opacity:0;transform:translate(-50%,-50%) scaleX(.08)}
-  80%,100%{opacity:1;transform:translate(-50%,-50%) scaleX(1)}
+@keyframes pill-reveal{
+  0%{opacity:0;transform:translate(-50%,-50%) scale(.88)}
+  100%{opacity:1;transform:translate(-50%,-50%) scale(1)}
 }
-@keyframes label-cycle{
-  0%,25%{opacity:1;transform:scaleX(1)}
-  31%,80%{opacity:0;transform:scaleX(.05)}
-  86%,100%{opacity:1;transform:scaleX(1)}
+@keyframes check-pop-pulse{
+  0%{transform:scale(.6)}
+  14%{transform:scale(1.08)}
+  24%{transform:scale(1)}
+  48%{transform:scale(1)}
+  56%{transform:scale(1.09)}
+  66%,100%{transform:scale(1)}
 }
-@keyframes check-cycle{
-  0%,25%{position:relative;left:0;transform:scale(1);opacity:1}
-  31%,43%{left:calc(50% - 7px);transform:translateX(-50%) scale(.05);opacity:0}
-  52%,63%{left:calc(50% - 7px);transform:translateX(-50%) scale(1);opacity:0}
-  69%,79%{left:calc(50% - 7px);transform:translateX(-50%) scale(1);opacity:0}
-  86%,100%{left:0;transform:translateX(0) scale(1);opacity:1}
+@keyframes check-draw{
+  0%,10%{stroke-dashoffset:24}
+  30%,88%{stroke-dashoffset:0}
+  96%,100%{stroke-dashoffset:24}
 }
-@keyframes ring-cycle{
-  0%,38%{opacity:0;transform:translate(-50%,-50%) scale(.65)}
-  43%,49%{opacity:1;transform:translate(-50%,-50%) scale(1)}
-  53%,100%{opacity:0;transform:translate(-50%,-50%) scale(.7)}
-}
-@keyframes dot-cycle{
-  0%,48%{opacity:0;transform:translate(-50%,-50%) scale(.35)}
-  54%,62%{opacity:1;transform:translate(-50%,-50%) scale(1)}
-  68%,100%{opacity:0;transform:translate(-50%,-50%) scale(.45)}
-}
-@keyframes check-glyph{
-  0%,60%{color:transparent}
-  66%,100%{color:#fff}
+@keyframes letterWave{
+  0%,100%{transform:translateY(0)}
+  50%{transform:translateY(-7px)}
 }
 #receiptScreen.is-closing .accepted-stamp,
-#receiptScreen.is-closing .accepted-stamp>span:last-child,
+#receiptScreen.is-closing .accepted-letter,
 #receiptScreen.is-closing .check,
-#receiptScreen.is-closing .accepted-inner::before,
-#receiptScreen.is-closing .accepted-inner::after,
+#receiptScreen.is-closing .check-path,
 .receipt.is-expired .accepted-stamp,
-.receipt.is-expired .accepted-stamp>span:last-child,
+.receipt.is-expired .accepted-letter,
 .receipt.is-expired .check,
-.receipt.is-expired .accepted-inner::before,
-.receipt.is-expired .accepted-inner::after{animation-play-state:paused}
+.receipt.is-expired .check-path{animation-play-state:paused}
 .receipt.is-expired .accepted-stamp{color:#b91c1c;border-color:#b91c1c}
 .receipt.is-expired .check{background:#b91c1c}
 .family-details{padding:16px clamp(14px,4vw,18px) 10px}

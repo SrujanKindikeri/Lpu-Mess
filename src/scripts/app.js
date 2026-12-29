@@ -32,8 +32,9 @@ const mealTimeEl = document.getElementById('mealTime');
 const verificationCodeEl = document.getElementById('verificationCode');
 const acceptedInnerEl = document.querySelector('.accepted-inner');
 const stampEl = document.querySelector('.accepted-stamp');
-const stampLabelEl = document.querySelector('.accepted-stamp > span:last-child');
 const checkEl = document.querySelector('.check');
+const checkPathEl = document.querySelector('.check-path');
+const acceptedLetterEls = document.querySelectorAll('.accepted-letter');
 
 const ratingModal = document.getElementById('ratingModal');
 const ratingStars = document.querySelectorAll('.star-btn');
@@ -97,8 +98,6 @@ function applyExpiredState() {
   if (receiptCard) receiptCard.classList.add('is-expired');
   if (countdownTimerEl) countdownTimerEl.textContent = '0';
   if (approvalHeadingEl) approvalHeadingEl.textContent = 'Authorization Expired';
-  if (acceptedLabelEl) acceptedLabelEl.textContent = 'EXPIRED';
-  if (checkEl) checkEl.textContent = '!';
   if (receiptScreen.style.display === 'block') {
     showMenuView({ updateHistory: true });
   }
@@ -107,8 +106,6 @@ function applyExpiredState() {
 function resetApprovedState() {
   if (receiptCard) receiptCard.classList.remove('is-expired');
   if (approvalHeadingEl) approvalHeadingEl.textContent = 'Meal Approved';
-  if (acceptedLabelEl) acceptedLabelEl.textContent = 'ACCEPTED';
-  if (checkEl) checkEl.textContent = '✓';
 }
 
 function updateCountdownDisplay() {
@@ -151,7 +148,7 @@ async function renderReceiptQr(qrToken) {
 }
 
 function restartAcceptedAnimation() {
-  const animatedEls = [stampEl, stampLabelEl, checkEl];
+  const animatedEls = [stampEl, checkEl, checkPathEl, ...acceptedLetterEls];
   animatedEls.forEach((el) => {
     if (el) el.style.animation = 'none';
   });
