@@ -88,9 +88,13 @@ export function stopScanner(videoEl) {
   }
 }
 
-export async function startScanner({ videoEl, boxEl, onDetected, onError }) {
+export async function startScanner({ videoEl, boxEl, canScan, onDetected, onError }) {
   stopScanner(videoEl);
   const sessionId = activeSessionId;
+
+  if (typeof canScan === 'function' && !canScan()) {
+    return;
+  }
 
   if (!navigator.mediaDevices?.getUserMedia) {
     onError?.(getCameraErrorMessage({ name: 'NotSupportedError' }));
@@ -103,7 +107,7 @@ export async function startScanner({ videoEl, boxEl, onDetected, onError }) {
       audio: false
     });
 
-    if (sessionId !== activeSessionId) {
+    if (sessionId !== activeSessionId || (typeof canScan === 'function' && !canScan())) {
       stopStreamTracks(stream);
       return;
     }

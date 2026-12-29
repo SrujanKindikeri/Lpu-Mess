@@ -6,6 +6,7 @@ export default function handler(req, res) {
   }
 
   const { studentId, meal, qrPayload } = req.body || {};
+  // Always use server-authoritative Date() in Asia/Kolkata; ignore any client-provided timestamp.
   const result = redeemMealRequest({
     studentId,
     meal,
@@ -13,6 +14,7 @@ export default function handler(req, res) {
     now: new Date()
   });
 
-  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+  res.setHeader('Pragma', 'no-cache');
   return res.status(result.statusCode).json(result.body);
 }

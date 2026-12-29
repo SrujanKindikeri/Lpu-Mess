@@ -6,6 +6,7 @@ export default function handler(req, res) {
   }
 
   const snapshot = getAvailabilitySnapshot(new Date());
-  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+  res.setHeader('Pragma', 'no-cache');
   return res.status(200).json(snapshot);
 }

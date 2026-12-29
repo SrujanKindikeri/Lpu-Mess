@@ -133,3 +133,26 @@ test('Backend redeemMealRequest enforces timings, holiday calendar, and duplicat
   });
   assert.equal(workingDayAllowed.statusCode, 200);
 });
+
+test('Window expiration boundary (9:29:59 AM allowed -> 9:30:00 AM rejected without code/qrToken)', () => {
+  clearRedeemedMealsForTest();
+  const justBeforeClose = redeemMealRequest({
+    studentId: '12302886',
+    meal: 'Breakfast',
+    qrPayload: 'MESS-QR-003',
+    now: istDate('2026-12-28T09:29:59')
+  });
+  assert.equal(justBeforeClose.statusCode, 200);
+  assert.equal(justBeforeClose.body.approved, true);
+
+  const exactClose = redeemMealRequest({
+    studentId: '12302886',
+    meal: 'Lunch',
+    qrPayload: 'MESS-QR-004',
+    now: istDate('2026-12-28T15:00:00')
+  });
+  assert.equal(exactClose.statusCode, 403);
+  assert.equal(exactClose.body.approved, false);
+  assert.equal(exactClose.body.qrToken, undefined);
+  assert.equal(exactClose.body.code, 'MEAL_UNAVAILABLE');
+});

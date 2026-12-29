@@ -58,8 +58,10 @@ let pendingMeal = null;
 let activeMeal = null;
 let liveClock = null;
 let countdownInterval = null;
+let scannerWindowWatchdog = null;
 let activeExpiresAt = 0;
 let isScannerOpen = false;
+let isCheckingAvailability = false;
 let isValidatingScan = false;
 let selectedRating = 5;
 
@@ -260,10 +262,31 @@ function setScannerFeedback(message) {
   scannerFeedback.hidden = false;
 }
 
+function stopScannerWatchdog() {
+  if (scannerWindowWatchdog) {
+    clearInterval(scannerWindowWatchdog);
+    scannerWindowWatchdog = null;
+  }
+}
+
+function startScannerWatchdog() {
+  stopScannerWatchdog();
+  scannerWindowWatchdog = setInterval(() => {
+    if (!isScannerOpen || !pendingMeal || isValidatingScan) return;
+    const info = getLocalMealAvailability(pendingMeal);
+    if (!info.available) {
+      const expiredMeal = pendingMeal;
+      closeScanner({ updateHistory: false });
+      showWrongTimeView(expiredMeal, info);
+    }
+  }, 1000);
+}
+
 function closeScanner({ updateHistory = false } = {}) {
   if (!isScannerOpen) return;
   isScannerOpen = false;
   isValidatingScan = false;
+  stopScannerWatchdog();
   stopScanner(scannerVideo);
   scannerScreen.classList.remove('is-paused');
   scannerScreen.hidden = true;
@@ -276,6 +299,14 @@ function closeScanner({ updateHistory = false } = {}) {
 
 async function handleDetectedQr(qrPayload) {
   if (!isScannerOpen || isValidatingScan || !pendingMeal) return;
+  const liveInfo = getLocalMealAvailability(pendingMeal);
+  if (!liveInfo.available) {
+    const expiredMeal = pendingMeal;
+    closeScanner({ updateHistory: false });
+    showWrongTimeView(expiredMeal, liveInfo);
+    return;
+  }
+
   isValidatingScan = true;
   scannerScreen.classList.add('is-paused');
 
@@ -293,16 +324,28 @@ async function handleDetectedQr(qrPayload) {
     });
   } catch (error) {
     isValidatingScan = false;
+    const postCheck = getLocalMealAvailability(pendingMeal);
+    if (!postCheck.available) {
+      const expiredMeal = pendingMeal;
+      closeScanner({ updateHistory: false });
+      showWrongTimeView(expiredMeal, postCheck);
+      return;
+    }
     setScannerFeedback(error.message || 'Invalid QR code. Please scan again.');
   }
 }
 
 function launchCameraForScanner() {
+  if (!pendingMeal || !getLocalMealAvailability(pendingMeal).available) {
+    return;
+  }
   setScannerFeedback('');
   scannerScreen.classList.remove('is-paused');
+  startScannerWatchdog();
   startScanner({
     videoEl: scannerVideo,
     boxEl: scannerBox,
+    canScan: () => Boolean(isScannerOpen && pendingMeal && getLocalMealAvailability(pendingMeal).available),
     onDetected: handleDetectedQr,
     onError: (message) => {
       scannerScreen.classList.add('is-paused');
@@ -332,13 +375,32 @@ async function refreshMealAvailability() {
   return fetchMealAvailability();
 }
 
-function openScanner(meal) {
-  if (!VALID_MEALS.has(meal) || isScannerOpen) return;
-  const info = getLocalMealAvailability(meal);
-  if (!info.available) {
-    showWrongTimeView(meal, info);
+async function openScanner(meal) {
+  if (!VALID_MEALS.has(meal) || isScannerOpen || isCheckingAvailability) return;
+
+  const localInfo = getLocalMealAvailability(meal);
+  if (!localInfo.available) {
+    showWrongTimeView(meal, localInfo);
     return;
   }
+
+  // Recheck server-authoritative IST availability before requesting camera permission.
+  isCheckingAvailability = true;
+  let serverInfo = localInfo;
+  try {
+    const serverMeals = await fetchMealAvailability();
+    if (serverMeals?.[meal]) {
+      serverInfo = serverMeals[meal];
+    }
+  } finally {
+    isCheckingAvailability = false;
+  }
+
+  if (!serverInfo.available) {
+    showWrongTimeView(meal, serverInfo);
+    return;
+  }
+
   hideMealUnavailableNotice();
   pendingMeal = meal;
   isScannerOpen = true;
@@ -567,6 +629,16 @@ window.addEventListener('pageshow', () => {
     updateCountdownDisplay();
   }
 });
+
+window.addEventListener('hashchange', () => {
+  if (window.location.hash.toLowerCase().includes('scanner') && !isScannerOpen) {
+    window.history.replaceState(null, '', window.location.pathname);
+  }
+});
+
+if (window.location.hash.toLowerCase().includes('scanner') || window.location.pathname !== '/') {
+  window.history.replaceState(null, '', '/');
+}
 
 // Restore open receipt across browser refreshes with live date, time, and remaining validity.
 const savedTicket = loadTicketSession();
