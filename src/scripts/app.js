@@ -273,11 +273,14 @@ function startScannerWatchdog() {
   stopScannerWatchdog();
   scannerWindowWatchdog = setInterval(() => {
     if (!isScannerOpen || !pendingMeal || isValidatingScan) return;
-    const info = getLocalMealAvailability(pendingMeal);
+    const info = getLocalMealAvailability(pendingMeal, STUDENT_ID);
     if (!info.available) {
       const expiredMeal = pendingMeal;
       closeScanner({ updateHistory: false });
       showWrongTimeView(expiredMeal, info);
+    } else if (info.limitReached) {
+      closeScanner({ updateHistory: false });
+      showScanLimitNotice(pendingMeal, info);
     }
   }, 1000);
 }
@@ -299,11 +302,17 @@ function closeScanner({ updateHistory = false } = {}) {
 
 async function handleDetectedQr(qrPayload) {
   if (!isScannerOpen || isValidatingScan || !pendingMeal) return;
-  const liveInfo = getLocalMealAvailability(pendingMeal);
+  const liveInfo = getLocalMealAvailability(pendingMeal, STUDENT_ID);
   if (!liveInfo.available) {
     const expiredMeal = pendingMeal;
     closeScanner({ updateHistory: false });
     showWrongTimeView(expiredMeal, liveInfo);
+    return;
+  }
+  if (liveInfo.limitReached) {
+    const limitedMeal = pendingMeal;
+    closeScanner({ updateHistory: false });
+    showScanLimitNotice(limitedMeal, liveInfo);
     return;
   }
 
@@ -324,11 +333,17 @@ async function handleDetectedQr(qrPayload) {
     });
   } catch (error) {
     isValidatingScan = false;
-    const postCheck = getLocalMealAvailability(pendingMeal);
-    if (!postCheck.available) {
+    const postCheck = getLocalMealAvailability(pendingMeal, STUDENT_ID);
+    if (error.code === 'MEAL_UNAVAILABLE' || !postCheck.available) {
       const expiredMeal = pendingMeal;
       closeScanner({ updateHistory: false });
       showWrongTimeView(expiredMeal, postCheck);
+      return;
+    }
+    if (error.code === 'SCAN_LIMIT_REACHED' || postCheck.limitReached) {
+      const limitedMeal = pendingMeal;
+      closeScanner({ updateHistory: false });
+      showScanLimitNotice(limitedMeal, postCheck);
       return;
     }
     setScannerFeedback(error.message || 'Invalid QR code. Please scan again.');
@@ -336,7 +351,9 @@ async function handleDetectedQr(qrPayload) {
 }
 
 function launchCameraForScanner() {
-  if (!pendingMeal || !getLocalMealAvailability(pendingMeal).available) {
+  if (!pendingMeal) return;
+  const info = getLocalMealAvailability(pendingMeal, STUDENT_ID);
+  if (!info.available || info.limitReached) {
     return;
   }
   setScannerFeedback('');
@@ -345,13 +362,28 @@ function launchCameraForScanner() {
   startScanner({
     videoEl: scannerVideo,
     boxEl: scannerBox,
-    canScan: () => Boolean(isScannerOpen && pendingMeal && getLocalMealAvailability(pendingMeal).available),
+    canScan: () => {
+      if (!isScannerOpen || !pendingMeal) return false;
+      const current = getLocalMealAvailability(pendingMeal, STUDENT_ID);
+      return current.available && !current.limitReached;
+    },
     onDetected: handleDetectedQr,
     onError: (message) => {
       scannerScreen.classList.add('is-paused');
       setScannerFeedback(message);
     }
   });
+}
+
+function showScanLimitNotice(meal, info) {
+  if (!mealAvailabilityNotice) return;
+  if (mealAvailabilityTitle) {
+    mealAvailabilityTitle.textContent = 'You have reached the maximum of 3 meal scans for this session.';
+  }
+  if (mealAvailabilityTiming) {
+    mealAvailabilityTiming.textContent = `${meal} scans used: 3/3 (${info.startLabel} – ${info.endLabel})`;
+  }
+  mealAvailabilityNotice.hidden = false;
 }
 
 function showMealUnavailableNotice(info) {
@@ -372,23 +404,27 @@ function hideMealUnavailableNotice() {
 }
 
 async function refreshMealAvailability() {
-  return fetchMealAvailability();
+  return fetchMealAvailability(STUDENT_ID);
 }
 
 async function openScanner(meal) {
   if (!VALID_MEALS.has(meal) || isScannerOpen || isCheckingAvailability) return;
 
-  const localInfo = getLocalMealAvailability(meal);
+  const localInfo = getLocalMealAvailability(meal, STUDENT_ID);
   if (!localInfo.available) {
     showWrongTimeView(meal, localInfo);
     return;
   }
+  if (localInfo.limitReached) {
+    showScanLimitNotice(meal, localInfo);
+    return;
+  }
 
-  // Recheck server-authoritative IST availability before requesting camera permission.
+  // Recheck server-authoritative IST availability & scan count before requesting camera permission.
   isCheckingAvailability = true;
   let serverInfo = localInfo;
   try {
-    const serverMeals = await fetchMealAvailability();
+    const serverMeals = await fetchMealAvailability(STUDENT_ID);
     if (serverMeals?.[meal]) {
       serverInfo = serverMeals[meal];
     }
@@ -398,6 +434,10 @@ async function openScanner(meal) {
 
   if (!serverInfo.available) {
     showWrongTimeView(meal, serverInfo);
+    return;
+  }
+  if (serverInfo.limitReached) {
+    showScanLimitNotice(meal, serverInfo);
     return;
   }
 

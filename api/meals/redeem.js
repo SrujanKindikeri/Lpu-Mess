@@ -1,13 +1,13 @@
 import { redeemMealRequest } from '../../shared/backendStore.js';
 
-export default function handler(req, res) {
+export default async function handler(req, res) {
   if (req.method !== 'POST') {
     return res.status(405).json({ approved: false, message: 'Method not allowed' });
   }
 
   const { studentId, meal, qrPayload } = req.body || {};
   // Always use server-authoritative Date() in Asia/Kolkata; ignore any client-provided timestamp.
-  const result = redeemMealRequest({
+  const result = await redeemMealRequest({
     studentId,
     meal,
     qrPayload,
