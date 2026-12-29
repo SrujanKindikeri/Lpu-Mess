@@ -124,6 +124,10 @@ test('Backend enforces invalid QR rejection, holiday calendar, and expiration bo
   assert.equal(exactClose.body.approved, false);
   assert.equal(exactClose.body.qrToken, undefined);
   assert.equal(exactClose.body.code, 'MEAL_UNAVAILABLE');
+  assert.equal(
+    exactClose.body.message,
+    'Dear Student, Your selected meal is not available at this time. Please scan during the permitted meal timings.'
+  );
 });
 
 test('All 10 required timing & mess-allocation scenarios', async () => {

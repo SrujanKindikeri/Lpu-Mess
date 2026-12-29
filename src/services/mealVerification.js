@@ -110,7 +110,7 @@ export async function requestMealCoupon({ studentId, meal, qrPayload }) {
   if (isUnmountedApi) {
     const localAvailability = getLocalMealAvailability(meal, new Date());
     if (!localAvailability.available) {
-      const err = new Error(`${localAvailability.message} ${localAvailability.nextAvailableText}`);
+      const err = new Error('Dear Student, Your selected meal is not available at this time. Please scan during the permitted meal timings.');
       err.code = 'MEAL_UNAVAILABLE';
       throw err;
     }
@@ -133,8 +133,7 @@ export async function requestMealCoupon({ studentId, meal, qrPayload }) {
 
   if (!response.ok) {
     const errorPayload = await response.json().catch(() => ({}));
-    const detail = errorPayload.nextAvailableText ? ` ${errorPayload.nextAvailableText}` : '';
-    const err = new Error((errorPayload.message || `Meal verification failed (${response.status})`) + detail);
+    const err = new Error(errorPayload.message || `Meal verification failed (${response.status})`);
     err.code = errorPayload.code || 'VERIFICATION_FAILED';
     throw err;
   }

@@ -141,7 +141,7 @@ export async function redeemMealRequest({ studentId, meal, qrPayload, now = new 
       body: {
         approved: false,
         code: 'MEAL_UNAVAILABLE',
-        message: availability.message,
+        message: 'Dear Student, Your selected meal is not available at this time. Please scan during the permitted meal timings.',
         nextAvailableText: availability.nextAvailableText,
         availability
       }

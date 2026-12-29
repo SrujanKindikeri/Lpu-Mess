@@ -20,6 +20,7 @@ const countdownTimerEl = document.getElementById('countdownTimer');
 const approvalHeaderEl = document.getElementById('approvalHeader');
 const approvalHeadingEl = document.getElementById('approvalHeading');
 const deniedHeaderEl = document.getElementById('deniedHeader');
+const deniedHeadingEl = document.querySelector('.denied-heading');
 const deniedAnimEl = document.getElementById('deniedAnim');
 const verificationFooterEl = document.getElementById('verificationFooter');
 const acceptedLabelEl = document.getElementById('acceptedLabel');
@@ -266,30 +267,10 @@ function setScannerFeedback(message) {
   scannerFeedback.hidden = false;
 }
 
-function stopScannerWatchdog() {
-  if (scannerWindowWatchdog) {
-    clearInterval(scannerWindowWatchdog);
-    scannerWindowWatchdog = null;
-  }
-}
-
-function startScannerWatchdog() {
-  stopScannerWatchdog();
-  scannerWindowWatchdog = setInterval(() => {
-    if (!isScannerOpen || !pendingMeal || isValidatingScan) return;
-    const info = getLocalMealAvailability(pendingMeal);
-    if (!info.available) {
-      closeScanner({ updateHistory: false });
-      showMealTimeErrorScreen(info);
-    }
-  }, 1000);
-}
-
 function closeScanner({ updateHistory = false } = {}) {
   if (!isScannerOpen) return;
   isScannerOpen = false;
   isValidatingScan = false;
-  stopScannerWatchdog();
   stopScanner(scannerVideo);
   scannerScreen.classList.remove('is-paused');
   scannerScreen.hidden = true;
@@ -302,12 +283,6 @@ function closeScanner({ updateHistory = false } = {}) {
 
 async function handleDetectedQr(qrPayload) {
   if (!isScannerOpen || isValidatingScan || !pendingMeal) return;
-  const liveInfo = getLocalMealAvailability(pendingMeal);
-  if (!liveInfo.available) {
-    closeScanner({ updateHistory: false });
-    showMealTimeErrorScreen(liveInfo);
-    return;
-  }
 
   isValidatingScan = true;
   scannerScreen.classList.add('is-paused');
@@ -326,16 +301,23 @@ async function handleDetectedQr(qrPayload) {
     });
   } catch (error) {
     isValidatingScan = false;
-    const postCheck = getLocalMealAvailability(pendingMeal);
-    if (error.code === 'MEAL_UNAVAILABLE' || !postCheck.available) {
+    const deniedMeal = pendingMeal;
+    if (error.code === 'MEAL_UNAVAILABLE') {
       closeScanner({ updateHistory: false });
-      showMealTimeErrorScreen(postCheck);
+      showDeniedMessPassView(
+        deniedMeal,
+        error.message || 'Dear Student, Your selected meal is not available at this time. Please scan during the permitted meal timings.',
+        'MEAL_UNAVAILABLE'
+      );
       return;
     }
     if (error.code === 'MESS_NOT_ALLOCATED') {
-      const deniedMeal = pendingMeal;
       closeScanner({ updateHistory: false });
-      showMessAllocationErrorView(deniedMeal, postCheck);
+      showDeniedMessPassView(
+        deniedMeal,
+        error.message || 'Dear Student, This mess is not allocated to you. Please report to your concerned Hostel Warden.',
+        'MESS_NOT_ALLOCATED'
+      );
       return;
     }
     setScannerFeedback(error.message || 'Invalid QR code. Please scan again.');
@@ -344,17 +326,12 @@ async function handleDetectedQr(qrPayload) {
 
 function launchCameraForScanner() {
   if (!pendingMeal) return;
-  const info = getLocalMealAvailability(pendingMeal);
-  if (!info.available) {
-    return;
-  }
   setScannerFeedback('');
   scannerScreen.classList.remove('is-paused');
-  startScannerWatchdog();
   startScanner({
     videoEl: scannerVideo,
     boxEl: scannerBox,
-    canScan: () => Boolean(isScannerOpen && pendingMeal && getLocalMealAvailability(pendingMeal).available),
+    canScan: () => Boolean(isScannerOpen && pendingMeal),
     onDetected: handleDetectedQr,
     onError: (message) => {
       scannerScreen.classList.add('is-paused');
@@ -404,32 +381,8 @@ function closeMealTimeErrorScreen() {
   }
 }
 
-async function openScanner(meal) {
-  if (!VALID_MEALS.has(meal) || isScannerOpen || isCheckingAvailability) return;
-
-  const localInfo = getLocalMealAvailability(meal);
-  if (!localInfo.available) {
-    showMealTimeErrorScreen(localInfo);
-    return;
-  }
-
-  // Recheck server-authoritative IST availability before requesting camera permission.
-  isCheckingAvailability = true;
-  let serverInfo = localInfo;
-  try {
-    const serverMeals = await fetchMealAvailability();
-    if (serverMeals?.[meal]) {
-      serverInfo = serverMeals[meal];
-    }
-  } finally {
-    isCheckingAvailability = false;
-  }
-
-  if (!serverInfo.available) {
-    showMealTimeErrorScreen(serverInfo);
-    return;
-  }
-
+function openScanner(meal) {
+  if (!VALID_MEALS.has(meal) || isScannerOpen) return;
   hideMealUnavailableNotice();
   closeMealTimeErrorScreen();
   pendingMeal = meal;
@@ -443,18 +396,20 @@ async function openScanner(meal) {
   launchCameraForScanner();
 }
 
-function showMessAllocationErrorView(meal, info) {
+function showDeniedMessPassView(meal, message, statusCode = 'MEAL_UNAVAILABLE') {
   document.body.classList.add('receipt-open');
   activeMeal = meal;
   receiptMealEl.textContent = meal;
   if (receiptCard) receiptCard.classList.add('is-wrong-time');
   if (approvalHeaderEl) approvalHeaderEl.hidden = true;
   if (deniedHeaderEl) deniedHeaderEl.hidden = false;
+  if (deniedHeadingEl) deniedHeadingEl.textContent = message;
   if (deniedAnimEl) deniedAnimEl.hidden = false;
   if (verificationFooterEl) verificationFooterEl.hidden = true;
   verificationCodeEl.textContent = '—';
+  const info = getLocalMealAvailability(meal);
   const deniedToken = JSON.stringify({
-    status: 'MESS_NOT_ALLOCATED',
+    status: statusCode,
     meal: meal.toUpperCase(),
     date: info?.dateIst || ''
   });
@@ -467,7 +422,7 @@ function showMessAllocationErrorView(meal, info) {
   restartDeniedAnimation();
   clearTicketSession();
   if (window.history.state?.view !== 'receipt') {
-    window.history.pushState({ view: 'receipt', meal }, '');
+    window.history.replaceState({ view: 'receipt', meal }, '');
   }
   window.scrollTo(0, 0);
 }
