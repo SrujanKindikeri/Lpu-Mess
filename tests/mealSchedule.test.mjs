@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import { evaluateMealAvailability } from '../shared/mealSchedule.js';
 import {
   addHoliday,
-  clearRedeemedMealsForTest,
   getAvailabilitySnapshot,
   redeemMealRequest,
   removeHoliday
@@ -68,9 +67,7 @@ test('Configured Holiday (Monday 2026-01-26) uses holiday timings, and Sunday+Ho
   assert.equal(res.dayType, 'sunday_holiday');
 });
 
-test('3-scan limit per meal for Breakfast, Lunch, and Dinner independently + 4th scan rejected', async () => {
-  clearRedeemedMealsForTest();
-
+test('Unlimited repeated scans allowed during valid meal timings for Breakfast, Lunch, and Dinner', async () => {
   const mealTimes = [
     ['Breakfast', istDate('2026-12-28T08:00:00')],
     ['Lunch', istDate('2026-12-28T12:30:00')],
@@ -78,88 +75,40 @@ test('3-scan limit per meal for Breakfast, Lunch, and Dinner independently + 4th
   ];
 
   for (const [meal, now] of mealTimes) {
-    // 1st, 2nd, 3rd successful scans
-    for (let i = 1; i <= 3; i += 1) {
+    for (let i = 1; i <= 10; i += 1) {
       const res = await redeemMealRequest({
         studentId: '12302886',
         meal,
-        qrPayload: `MESS-QR-${meal}-${i}`,
+        qrPayload: JSON.stringify({ mess: 'Mess-1 BH-1', seq: i }),
         now
       });
       assert.equal(res.statusCode, 200);
       assert.equal(res.body.approved, true);
-      assert.equal(res.body.scanCount, i);
-      assert.equal(res.body.remainingScans, 3 - i);
+      assert.equal(res.body.expiresInSeconds, 30);
+      assert.match(res.body.code, /^\d{8}$/);
+      assert.equal(res.body.scanCount, undefined);
     }
-
-    // 4th attempt rejected
-    const fourth = await redeemMealRequest({
-      studentId: '12302886',
-      meal,
-      qrPayload: `MESS-QR-${meal}-4`,
-      now
-    });
-    assert.equal(fourth.statusCode, 429);
-    assert.equal(fourth.body.approved, false);
-    assert.equal(fourth.body.code, 'SCAN_LIMIT_REACHED');
-    assert.equal(
-      fourth.body.message,
-      'You have reached the maximum of 3 meal scans for this session.'
-    );
   }
+
+  const snap = await getAvailabilitySnapshot(istDate('2026-12-28T08:00:00'));
+  assert.equal(snap.meals.Breakfast.scanCount, undefined);
+  assert.equal(snap.meals.Breakfast.limitReached, undefined);
 });
 
-test('Invalid QR scans do not consume limit, concurrent requests cannot exceed 3, and next day resets counter', async () => {
-  clearRedeemedMealsForTest();
-  const breakfastTime = istDate('2026-12-28T08:15:00');
-
-  // Invalid QR payload does not consume limit
+test('Backend enforces invalid QR rejection, holiday calendar, and expiration boundary', async () => {
   const badQr = await redeemMealRequest({
     studentId: '12302886',
     meal: 'Breakfast',
     qrPayload: 'x',
-    now: breakfastTime
+    now: istDate('2026-12-28T08:15:00')
   });
   assert.equal(badQr.statusCode, 400);
-
-  const snapAfterBad = await getAvailabilitySnapshot(breakfastTime, '12302886');
-  assert.equal(snapAfterBad.meals.Breakfast.scanCount, 0);
-
-  // 5 concurrent requests: exactly 3 succeed and 2 are rejected atomically
-  const burst = await Promise.all(
-    [1, 2, 3, 4, 5].map((n) =>
-      redeemMealRequest({
-        studentId: '12302886',
-        meal: 'Breakfast',
-        qrPayload: `BURST-QR-${n}`,
-        now: breakfastTime
-      })
-    )
-  );
-  const okCount = burst.filter((r) => r.statusCode === 200).length;
-  const rejectedCount = burst.filter((r) => r.statusCode === 429).length;
-  assert.equal(okCount, 3);
-  assert.equal(rejectedCount, 2);
-
-  // Next day (2026-12-29) resets Breakfast counter to 0/3
-  const nextDayRes = await redeemMealRequest({
-    studentId: '12302886',
-    meal: 'Breakfast',
-    qrPayload: 'NEXT-DAY-QR',
-    now: istDate('2026-12-29T08:00:00')
-  });
-  assert.equal(nextDayRes.statusCode, 200);
-  assert.equal(nextDayRes.body.scanCount, 1);
-});
-
-test('Backend enforces holiday calendar and window expiration boundary without issuing qrToken', async () => {
-  clearRedeemedMealsForTest();
 
   addHoliday({ date: '2026-12-29', name: 'Special Holiday' });
   const holidayBlocked = await redeemMealRequest({
     studentId: '12302886',
     meal: 'Breakfast',
-    qrPayload: 'MESS-QR-002',
+    qrPayload: 'MESS-1-QR',
     now: istDate('2026-12-29T07:45:00')
   });
   assert.equal(holidayBlocked.statusCode, 403);
@@ -168,7 +117,7 @@ test('Backend enforces holiday calendar and window expiration boundary without i
   const exactClose = await redeemMealRequest({
     studentId: '12302886',
     meal: 'Lunch',
-    qrPayload: 'MESS-QR-004',
+    qrPayload: 'MESS-1-QR',
     now: istDate('2026-12-28T15:00:00')
   });
   assert.equal(exactClose.statusCode, 403);
@@ -178,26 +127,15 @@ test('Backend enforces holiday calendar and window expiration boundary without i
 });
 
 test('All 10 required timing & mess-allocation scenarios', async () => {
-  clearRedeemedMealsForTest();
-
-  // 1. At 7:36 AM (working day), Lunch is unavailable
   assert.equal(evaluateMealAvailability('Lunch', istDate('2026-12-29T07:36:00')).available, false);
-  // 2. At 8:00 AM on a working day, Breakfast is available
   assert.equal(evaluateMealAvailability('Breakfast', istDate('2026-12-29T08:00:00')).available, true);
-  // 3. At 9:30 AM, Breakfast is unavailable
   assert.equal(evaluateMealAvailability('Breakfast', istDate('2026-12-29T09:30:00')).available, false);
-  // 4. At 11:30 AM on a working day, Lunch is available
   assert.equal(evaluateMealAvailability('Lunch', istDate('2026-12-29T11:30:00')).available, true);
-  // 5. At 12:00 PM on Sunday, Lunch is unavailable
   assert.equal(evaluateMealAvailability('Lunch', istDate('2026-12-27T12:00:00')).available, false);
-  // 6. At 12:30 PM on Sunday, Lunch is available
   assert.equal(evaluateMealAvailability('Lunch', istDate('2026-12-27T12:30:00')).available, true);
-  // 7. At 3:00 PM, Lunch is unavailable
   assert.equal(evaluateMealAvailability('Lunch', istDate('2026-12-29T15:00:00')).available, false);
-  // 8. At 7:30 PM, Dinner is available
   assert.equal(evaluateMealAvailability('Dinner', istDate('2026-12-29T19:30:00')).available, true);
 
-  // 9. Incorrect mess allocation -> MESS_NOT_ALLOCATED without consuming scan count
   const wrongMess = await redeemMealRequest({
     studentId: '12302886',
     meal: 'Breakfast',
@@ -212,11 +150,6 @@ test('All 10 required timing & mess-allocation scenarios', async () => {
     'Dear Student, This mess is not allocated to you. Please report to your concerned Hostel Warden.'
   );
 
-  // Verify wrong mess did not consume any scan allowance
-  const snap = await getAvailabilitySnapshot(istDate('2026-12-29T08:00:00'), '12302886');
-  assert.equal(snap.meals.Breakfast.scanCount, 0);
-
-  // 10. Correct mess allocation + valid meal timing -> approved
   const rightMess = await redeemMealRequest({
     studentId: '12302886',
     meal: 'Breakfast',
@@ -225,5 +158,4 @@ test('All 10 required timing & mess-allocation scenarios', async () => {
   });
   assert.equal(rightMess.statusCode, 200);
   assert.equal(rightMess.body.approved, true);
-  assert.equal(rightMess.body.scanCount, 1);
 });

@@ -2,15 +2,11 @@ import crypto from 'node:crypto';
 import holidayConfig from './holidays.json' with { type: 'json' };
 import { evaluateMealAvailability, evaluateAllMeals, getIstDateParts, VALID_MEALS } from './mealSchedule.js';
 
-export const MAX_SCANS_PER_MEAL = 3;
-
 const STUDENT_ALLOCATED_MESS = {
   '12302886': 'Mess-1 BH-1'
 };
 
 const runtimeHolidays = new Map();
-const mealScanCounts = new Map();
-const keyLocks = new Map();
 
 function loadInitialHolidays() {
   if (runtimeHolidays.size > 0) return;
@@ -60,107 +56,6 @@ export function removeHoliday(date) {
   return runtimeHolidays.delete(date.trim());
 }
 
-/**
- * Per-key async mutex to serialize concurrent redemptions atomically in-process.
- */
-async function withKeyLock(key, fn) {
-  const previous = keyLocks.get(key) || Promise.resolve();
-  let release;
-  const current = new Promise((resolve) => {
-    release = resolve;
-  });
-  const chained = previous.then(() => current);
-  keyLocks.set(key, chained);
-
-  await previous;
-  try {
-    return await fn();
-  } finally {
-    release();
-    if (keyLocks.get(key) === chained) {
-      keyLocks.delete(key);
-    }
-  }
-}
-
-function getKvConfig() {
-  const url = (process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL || '').trim().replace(/\/+$/, '');
-  const token = (process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN || '').trim();
-  return url && token ? { url, token } : null;
-}
-
-async function kvGetCount(key) {
-  const kv = getKvConfig();
-  if (!kv) {
-    return mealScanCounts.get(key) || 0;
-  }
-  const response = await fetch(`${kv.url}/get/${encodeURIComponent(key)}`, {
-    headers: { Authorization: `Bearer ${kv.token}` }
-  });
-  if (!response.ok) {
-    throw new Error(`KV read failed (${response.status})`);
-  }
-  const payload = await response.json();
-  return Number(payload.result || 0);
-}
-
-/**
- * Atomically increment a meal counter only if current count < MAX_SCANS_PER_MEAL.
- * Uses Redis Lua script when KV/Upstash is configured, or serialized in-memory lock otherwise.
- */
-async function kvAtomicIncrementUnderLimit(key, maxScans = MAX_SCANS_PER_MEAL) {
-  const kv = getKvConfig();
-  if (!kv) {
-    return withKeyLock(key, () => {
-      const current = mealScanCounts.get(key) || 0;
-      if (current >= maxScans) {
-        return { allowed: false, count: current };
-      }
-      const next = current + 1;
-      mealScanCounts.set(key, next);
-      return { allowed: true, count: next };
-    });
-  }
-
-  // Atomic Lua script: check & increment in a single Redis transaction, expire after 48h.
-  const lua = `
-    local current = tonumber(redis.call('GET', KEYS[1]) or '0')
-    local limit = tonumber(ARGV[1])
-    if current >= limit then
-      return {0, current}
-    end
-    local nextVal = redis.call('INCR', KEYS[1])
-    if nextVal == 1 then
-      redis.call('EXPIRE', KEYS[1], 172800)
-    end
-    return {1, nextVal}
-  `;
-
-  const response = await fetch(`${kv.url}/eval`, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${kv.token}`,
-      'Content-Type': 'application/json'
-    },
-    body: JSON.stringify([lua, 1, key, maxScans])
-  });
-
-  if (!response.ok) {
-    throw new Error(`KV transaction failed (${response.status})`);
-  }
-
-  const payload = await response.json();
-  const [allowedFlag, countVal] = payload.result || [0, 0];
-  return {
-    allowed: Number(allowedFlag) === 1,
-    count: Number(countVal || 0)
-  };
-}
-
-export function buildRedemptionKey(studentId, dateIst, meal) {
-  return `mess:scans:${studentId}:${dateIst}:${meal}`;
-}
-
 function normalizeMessName(value) {
   return String(value || '')
     .trim()
@@ -192,7 +87,6 @@ export function validateMessAllocation(studentId, qrPayload) {
   }
   const scannedMess = extractMessFromQr(qrPayload);
   if (!scannedMess) {
-    // Generic mess QR without an explicit mess tag is treated as valid only for allocated students.
     return { valid: true, allocatedMess, scannedMess: allocatedMess };
   }
   const normAllocated = normalizeMessName(allocatedMess);
@@ -204,47 +98,29 @@ export function validateMessAllocation(studentId, qrPayload) {
   return { valid: matches, allocatedMess, scannedMess };
 }
 
-export async function getAvailabilitySnapshot(now = new Date(), studentId = '') {
+export async function getAvailabilitySnapshot(now = new Date()) {
   const holidays = getHolidays();
   const ist = getIstDateParts(now);
-  const meals = evaluateAllMeals(now, holidays);
-  const cleanStudentId = typeof studentId === 'string' ? studentId.trim() : '';
-
-  for (const meal of VALID_MEALS) {
-    let scanCount = 0;
-    if (cleanStudentId) {
-      const key = buildRedemptionKey(cleanStudentId, ist.dateIst, meal);
-      scanCount = await kvGetCount(key);
-    }
-    const remainingScans = Math.max(0, MAX_SCANS_PER_MEAL - scanCount);
-    meals[meal] = {
-      ...meals[meal],
-      scanCount,
-      maxScans: MAX_SCANS_PER_MEAL,
-      remainingScans,
-      limitReached: scanCount >= MAX_SCANS_PER_MEAL
-    };
-  }
-
   return {
     timezone: 'Asia/Kolkata',
     dateIst: ist.dateIst,
     weekday: ist.weekday,
     isSunday: ist.isSunday,
     holidays,
-    meals
+    meals: evaluateAllMeals(now, holidays)
   };
 }
 
 /**
- * Pure server-side meal redemption handler with atomic 3-scan limit per meal period.
+ * Pure server-side meal redemption handler.
+ * Enforces student identity, IST meal timing, holiday calendar, and mess allocation.
+ * Allows unlimited redemptions during valid meal timings.
  */
 export async function redeemMealRequest({ studentId, meal, qrPayload, now = new Date() }) {
   const cleanStudentId = typeof studentId === 'string' ? studentId.trim() : '';
   const cleanMeal = typeof meal === 'string' ? meal.trim() : '';
   const cleanQr = typeof qrPayload === 'string' ? qrPayload.trim() : '';
 
-  // Invalid student ID, meal, or empty/invalid QR must never consume a redemption.
   if (!cleanStudentId || !VALID_MEALS.includes(cleanMeal) || !cleanQr || cleanQr.length < 3) {
     return {
       statusCode: 400,
@@ -287,31 +163,12 @@ export async function redeemMealRequest({ studentId, meal, qrPayload, now = new 
     };
   }
 
-  const redemptionKey = buildRedemptionKey(cleanStudentId, availability.dateIst, cleanMeal);
-  const tx = await kvAtomicIncrementUnderLimit(redemptionKey, MAX_SCANS_PER_MEAL);
-
-  if (!tx.allowed) {
-    return {
-      statusCode: 429,
-      body: {
-        approved: false,
-        code: 'SCAN_LIMIT_REACHED',
-        message: 'You have reached the maximum of 3 meal scans for this session.',
-        scanCount: tx.count,
-        maxScans: MAX_SCANS_PER_MEAL,
-        remainingScans: 0,
-        availability
-      }
-    };
-  }
-
   const verificationCode = String(crypto.randomInt(10000000, 99999999));
   const nonce = crypto.randomBytes(8).toString('hex');
   const qrToken = JSON.stringify({
     v: 1,
     meal: cleanMeal.toUpperCase(),
     date: availability.dateIst,
-    scan: tx.count,
     auth: verificationCode,
     nonce
   });
@@ -325,15 +182,8 @@ export async function redeemMealRequest({ studentId, meal, qrPayload, now = new 
       code: verificationCode,
       qrToken,
       expiresInSeconds: 30,
-      scanCount: tx.count,
-      maxScans: MAX_SCANS_PER_MEAL,
-      remainingScans: Math.max(0, MAX_SCANS_PER_MEAL - tx.count),
       dateIst: availability.dateIst,
       availability
     }
   };
-}
-
-export function clearRedeemedMealsForTest() {
-  mealScanCounts.clear();
 }
