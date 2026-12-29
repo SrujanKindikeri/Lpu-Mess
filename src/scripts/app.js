@@ -134,7 +134,7 @@ async function renderReceiptQr(qrToken) {
   try {
     await QRCode.toCanvas(receiptQrCanvas, qrToken, {
       width: 280,
-      margin: 1,
+      margin: 0,
       errorCorrectionLevel: 'M',
       color: {
         dark: '#000000',

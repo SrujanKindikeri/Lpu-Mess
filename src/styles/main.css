@@ -66,9 +66,9 @@ body.receipt-open .topbar{display:none}
 .media-col{display:flex;flex-direction:column;align-items:center;text-align:center;min-width:0}
 .media-box{
   width:100%;max-width:152px;aspect-ratio:1/1;
-  border:1px solid #111;background:#fff;
-  box-shadow:0 4px 10px rgba(0,0,0,.18);
-  padding:clamp(9px,3vw,13px);display:flex;align-items:center;justify-content:center;
+  border:1px solid #222;background:#fff;
+  box-shadow:0 5px 10px rgba(0,0,0,.25);
+  padding:clamp(10px,3.2vw,13px);display:flex;align-items:center;justify-content:center;
 }
 .portrait-square{width:100%;height:100%;object-fit:cover;display:block}
 .qr-canvas{width:100% !important;height:100% !important;display:block;image-rendering:pixelated}
@@ -175,7 +175,7 @@ body.receipt-open .topbar{display:none}
 .family-details .detail:last-child{margin-bottom:0}
 .family-details .detail strong{display:block;font-size:clamp(12.5px,3.4vw,13.5px);color:#666;font-weight:600;margin-bottom:2px}
 .verification-footer{padding:6px clamp(12px,4vw,18px) 16px}
-.code-row{border:2px solid #333;border-radius:9px;background:#fff;height:46px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;font-size:clamp(13.5px,3.8vw,15px);font-weight:600}
+.code-row{border:1.5px solid #222;border-radius:8px;background:#fff;height:46px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;font-size:clamp(13.5px,3.8vw,15px);font-weight:600}
 .code-row strong{font-weight:700}
 .rating-modal{
   position:fixed;inset:0;z-index:110;
