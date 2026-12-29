@@ -48,12 +48,15 @@ const stampEl = document.querySelector('.accepted-stamp');
 const checkEl = document.querySelector('.check');
 const checkTickEl = document.querySelector('.check-tick');
 
-const ratingModal = document.getElementById('ratingModal');
-const ratingStars = document.querySelectorAll('.star-btn');
-const ratingCommentEl = document.getElementById('ratingComment');
-const ratingStatusEl = document.getElementById('ratingStatus');
-const ratingCloseBtn = document.getElementById('ratingCloseBtn');
-const ratingSubmitBtn = document.getElementById('ratingSubmitBtn');
+const feedbackScreen = document.getElementById('feedbackScreen');
+const feedbackCloseBtn = document.getElementById('feedbackCloseBtn');
+const feedbackStars = document.querySelectorAll('.feedback-star');
+const feedbackMealBtns = document.querySelectorAll('.feedback-meal-btn');
+const feedbackCriteriaBtns = document.querySelectorAll('.feedback-criterion');
+const feedbackValidationEl = document.getElementById('feedbackValidation');
+const feedbackSubmitBtn = document.getElementById('feedbackSubmitBtn');
+const feedbackConfirmModal = document.getElementById('feedbackConfirmModal');
+const feedbackConfirmOkBtn = document.getElementById('feedbackConfirmOkBtn');
 const mealTimeErrorModal = document.getElementById('mealTimeErrorModal');
 const mealTimeErrorTitle = document.getElementById('mealTimeErrorTitle');
 const mealTimeErrorTiming = document.getElementById('mealTimeErrorTiming');
@@ -68,7 +71,11 @@ let activeExpiresAt = 0;
 let isScannerOpen = false;
 let isCheckingAvailability = false;
 let isValidatingScan = false;
-let selectedRating = 5;
+let isFeedbackOpen = false;
+let isSubmittingFeedback = false;
+let selectedRating = 0;
+let selectedFeedbackMeal = '';
+const selectedCriteria = new Set();
 
 const dateFormatter = new Intl.DateTimeFormat('en-US', {
   month: 'short',
@@ -472,26 +479,62 @@ function showMenuView({ updateHistory = false } = {}) {
 
 function updateStarSelection(value) {
   selectedRating = value;
-  ratingStars.forEach((btn) => {
+  feedbackStars.forEach((btn) => {
     const starValue = Number(btn.dataset.star);
     btn.classList.toggle('active', starValue <= value);
   });
 }
 
-function openRatingModal() {
-  if (!ratingModal) return;
-  updateStarSelection(5);
-  if (ratingCommentEl) ratingCommentEl.value = '';
-  if (ratingStatusEl) {
-    ratingStatusEl.textContent = '';
-    ratingStatusEl.hidden = true;
-  }
-  ratingModal.hidden = false;
+function updateFeedbackMealSelection(meal) {
+  selectedFeedbackMeal = meal;
+  feedbackMealBtns.forEach((btn) => {
+    btn.classList.toggle('selected', btn.dataset.feedbackMeal === meal);
+  });
 }
 
-function closeRatingModal() {
-  if (!ratingModal) return;
-  ratingModal.hidden = true;
+function setFeedbackValidation(message) {
+  if (!feedbackValidationEl) return;
+  if (!message) {
+    feedbackValidationEl.textContent = '';
+    feedbackValidationEl.hidden = true;
+    return;
+  }
+  feedbackValidationEl.textContent = message;
+  feedbackValidationEl.hidden = false;
+}
+
+function resetFeedbackForm() {
+  updateStarSelection(0);
+  updateFeedbackMealSelection('');
+  selectedCriteria.clear();
+  feedbackCriteriaBtns.forEach((btn) => {
+    btn.classList.remove('selected');
+    btn.setAttribute('aria-pressed', 'false');
+  });
+  setFeedbackValidation('');
+  isSubmittingFeedback = false;
+  if (feedbackSubmitBtn) {
+    feedbackSubmitBtn.disabled = false;
+    feedbackSubmitBtn.textContent = 'Submit';
+  }
+}
+
+function openFeedbackScreen() {
+  if (!feedbackScreen || isFeedbackOpen) return;
+  resetFeedbackForm();
+  isFeedbackOpen = true;
+  feedbackScreen.hidden = false;
+  feedbackScreen.scrollTop = 0;
+}
+
+function closeFeedbackScreen() {
+  if (!feedbackScreen) return;
+  isFeedbackOpen = false;
+  isSubmittingFeedback = false;
+  feedbackScreen.hidden = true;
+  if (feedbackConfirmModal) {
+    feedbackConfirmModal.hidden = true;
+  }
 }
 
 document.querySelectorAll('.meal').forEach((button) => {
@@ -504,43 +547,91 @@ document.querySelectorAll('.meal').forEach((button) => {
 document.querySelectorAll('.rate').forEach((button) => {
   button.addEventListener('click', (event) => {
     event.preventDefault();
-    openRatingModal();
+    openFeedbackScreen();
   });
 });
 
-ratingStars.forEach((btn) => {
+feedbackStars.forEach((btn) => {
   btn.addEventListener('click', () => {
     updateStarSelection(Number(btn.dataset.star));
+    setFeedbackValidation('');
   });
 });
 
-ratingCloseBtn?.addEventListener('click', closeRatingModal);
-ratingModal?.addEventListener('click', (event) => {
-  if (event.target === ratingModal) closeRatingModal();
+feedbackMealBtns.forEach((btn) => {
+  btn.addEventListener('click', () => {
+    updateFeedbackMealSelection(btn.dataset.feedbackMeal || '');
+    setFeedbackValidation('');
+  });
 });
+
+feedbackCriteriaBtns.forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const criterion = btn.dataset.criterion;
+    if (!criterion) return;
+    if (selectedCriteria.has(criterion)) {
+      selectedCriteria.delete(criterion);
+      btn.classList.remove('selected');
+      btn.setAttribute('aria-pressed', 'false');
+    } else {
+      selectedCriteria.add(criterion);
+      btn.classList.add('selected');
+      btn.setAttribute('aria-pressed', 'true');
+    }
+    setFeedbackValidation('');
+  });
+});
+
+feedbackCloseBtn?.addEventListener('click', (event) => {
+  event.preventDefault();
+  closeFeedbackScreen();
+});
+
+feedbackConfirmOkBtn?.addEventListener('click', (event) => {
+  event.preventDefault();
+  closeFeedbackScreen();
+});
+
 mealTimeErrorCloseBtn?.addEventListener('click', closeMealTimeErrorScreen);
 mealTimeErrorModal?.addEventListener('click', (event) => {
   if (event.target === mealTimeErrorModal) closeMealTimeErrorScreen();
 });
 
-ratingSubmitBtn?.addEventListener('click', async () => {
+feedbackSubmitBtn?.addEventListener('click', async () => {
+  if (isSubmittingFeedback) return;
+
+  if (selectedRating < 1 || selectedRating > 5) {
+    setFeedbackValidation('Please select a star rating.');
+    return;
+  }
+  if (!selectedFeedbackMeal) {
+    setFeedbackValidation('Please select a meal type.');
+    return;
+  }
+
+  isSubmittingFeedback = true;
+  feedbackSubmitBtn.disabled = true;
+  feedbackSubmitBtn.textContent = 'Submitting...';
+  setFeedbackValidation('');
+
   try {
     await submitMealRating({
       studentId: STUDENT_ID,
-      meal: activeMeal,
+      meal: selectedFeedbackMeal,
       rating: selectedRating,
-      comment: ratingCommentEl?.value.trim() || ''
+      criteria: Array.from(selectedCriteria)
     });
-    if (ratingStatusEl) {
-      ratingStatusEl.textContent = 'Thank you for your feedback!';
-      ratingStatusEl.hidden = false;
+    if (feedbackConfirmModal) {
+      feedbackConfirmModal.hidden = false;
+    } else {
+      closeFeedbackScreen();
     }
-    setTimeout(closeRatingModal, 900);
   } catch (error) {
-    if (ratingStatusEl) {
-      ratingStatusEl.textContent = error.message || 'Unable to submit rating.';
-      ratingStatusEl.hidden = false;
-    }
+    setFeedbackValidation(error.message || 'Unable to submit feedback.');
+  } finally {
+    isSubmittingFeedback = false;
+    feedbackSubmitBtn.disabled = false;
+    feedbackSubmitBtn.textContent = 'Submit';
   }
 });
 

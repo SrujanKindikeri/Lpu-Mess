@@ -3,9 +3,12 @@ import assert from 'node:assert/strict';
 import { evaluateMealAvailability } from '../shared/mealSchedule.js';
 import {
   addHoliday,
+  clearFeedbackRecordsForTest,
   getAvailabilitySnapshot,
+  getFeedbackRecordsForTest,
   redeemMealRequest,
-  removeHoliday
+  removeHoliday,
+  submitFeedbackRequest
 } from '../shared/backendStore.js';
 
 function istDate(isoWithoutOffset) {
@@ -162,4 +165,49 @@ test('All 10 required timing & mess-allocation scenarios', async () => {
   });
   assert.equal(rightMess.statusCode, 200);
   assert.equal(rightMess.body.approved, true);
+});
+
+test('Feedback backend validation rejects empty/invalid submissions and stores valid feedback', async () => {
+  clearFeedbackRecordsForTest();
+
+  // Missing star rating (0)
+  const noRating = await submitFeedbackRequest({
+    studentId: '12302886',
+    meal: 'Lunch',
+    rating: 0,
+    criteria: ['Food was tasty']
+  });
+  assert.equal(noRating.statusCode, 400);
+  assert.equal(noRating.body.ok, false);
+
+  // Missing meal type
+  const noMeal = await submitFeedbackRequest({
+    studentId: '12302886',
+    meal: '',
+    rating: 5,
+    criteria: ['On-time serving']
+  });
+  assert.equal(noMeal.statusCode, 400);
+
+  // Valid submission with Tea and multiple criteria
+  const valid = await submitFeedbackRequest({
+    studentId: '12302886',
+    meal: 'Tea',
+    rating: 4,
+    criteria: ['Overall excellent service', 'Neat & hygienic', 'Food was tasty'],
+    now: istDate('2026-12-29T17:00:00')
+  });
+  assert.equal(valid.statusCode, 200);
+  assert.equal(valid.body.ok, true);
+  assert.equal(valid.body.feedback.studentId, '12302886');
+  assert.equal(valid.body.feedback.meal, 'Tea');
+  assert.equal(valid.body.feedback.rating, 4);
+  assert.deepEqual(valid.body.feedback.criteria, [
+    'Overall excellent service',
+    'Neat & hygienic',
+    'Food was tasty'
+  ]);
+
+  const saved = getFeedbackRecordsForTest();
+  assert.equal(saved.length, 1);
 });

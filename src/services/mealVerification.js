@@ -167,24 +167,38 @@ export async function requestMealCoupon({ studentId, meal, qrPayload }) {
 /**
  * Submit a meal rating/feedback.
  */
-export async function submitMealRating({ studentId, meal, rating, comment }) {
+export async function submitMealRating({ studentId, meal, rating, criteria = [] }) {
+  let response;
   try {
-    const response = await fetch(apiUrl('/api/meals/rate'), {
+    response = await fetch(apiUrl('/api/meals/rate'), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ studentId, meal, rating, comment })
+      body: JSON.stringify({ studentId, meal, rating, criteria })
     });
-    if (!API_BASE_URL && response.status === 404) {
-      return { ok: true, isDemo: true };
-    }
-    if (!response.ok) {
-      throw new Error(`Unable to submit rating (${response.status})`);
-    }
-    return { ok: true, isDemo: false };
-  } catch (error) {
-    if (!API_BASE_URL) {
-      return { ok: true, isDemo: true };
-    }
-    throw error;
+  } catch {
+    response = null;
   }
+
+  const contentType = response?.headers?.get('content-type') || '';
+  const isUnmountedApi = !API_BASE_URL && (!response || response.status === 404 || !contentType.includes('application/json'));
+  if (isUnmountedApi) {
+    return {
+      ok: true,
+      isDemo: true,
+      feedback: {
+        studentId,
+        meal,
+        rating,
+        criteria,
+        submittedAt: new Date().toISOString()
+      }
+    };
+  }
+
+  if (!response.ok) {
+    const errPayload = await response.json().catch(() => ({}));
+    throw new Error(errPayload.message || `Unable to submit rating (${response.status})`);
+  }
+
+  return await response.json();
 }

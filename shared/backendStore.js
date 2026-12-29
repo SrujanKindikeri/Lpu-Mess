@@ -6,7 +6,19 @@ const STUDENT_ALLOCATED_MESS = {
   '12302886': 'Mess-1 BH-1'
 };
 
+export const VALID_FEEDBACK_MEALS = ['Breakfast', 'Lunch', 'Tea', 'Dinner'];
+
+export const VALID_FEEDBACK_CRITERIA = [
+  'Overall excellent service',
+  'On-time serving',
+  'Sufficient quantity',
+  'Staff was polite & helpful',
+  'Neat & hygienic',
+  'Food was tasty'
+];
+
 const runtimeHolidays = new Map();
+const feedbackRecords = [];
 
 function loadInitialHolidays() {
   if (runtimeHolidays.size > 0) return;
@@ -186,4 +198,76 @@ export async function redeemMealRequest({ studentId, meal, qrPayload, now = new 
       availability
     }
   };
+}
+
+function getKvConfig() {
+  const url = (process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL || '').trim().replace(/\/+$/, '');
+  const token = (process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN || '').trim();
+  return url && token ? { url, token } : null;
+}
+
+/**
+ * Validate and store student mess feedback.
+ */
+export async function submitFeedbackRequest({ studentId, meal, rating, criteria = [], now = new Date() }) {
+  const cleanStudentId = typeof studentId === 'string' ? studentId.trim() : '';
+  const cleanMeal = typeof meal === 'string' ? meal.trim() : '';
+  const numericRating = Number(rating);
+
+  if (!cleanStudentId) {
+    return {
+      statusCode: 400,
+      body: { ok: false, message: 'Authenticated student ID is required.' }
+    };
+  }
+  if (!Number.isInteger(numericRating) || numericRating < 1 || numericRating > 5) {
+    return {
+      statusCode: 400,
+      body: { ok: false, message: 'Please select a star rating from 1 to 5.' }
+    };
+  }
+  if (!VALID_FEEDBACK_MEALS.includes(cleanMeal)) {
+    return {
+      statusCode: 400,
+      body: { ok: false, message: 'Please select a valid meal type (Breakfast, Lunch, Tea, or Dinner).' }
+    };
+  }
+
+  const rawCriteria = Array.isArray(criteria) ? criteria : [];
+  const validCriteria = [...new Set(rawCriteria.filter((item) => VALID_FEEDBACK_CRITERIA.includes(item)))];
+
+  const record = {
+    id: crypto.randomUUID(),
+    studentId: cleanStudentId,
+    meal: cleanMeal,
+    rating: numericRating,
+    criteria: validCriteria,
+    submittedAt: now.toISOString()
+  };
+
+  const kv = getKvConfig();
+  if (kv) {
+    const response = await fetch(`${kv.url}/lpush/mess:feedback/${encodeURIComponent(JSON.stringify(record))}`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${kv.token}` }
+    });
+    if (!response.ok) {
+      throw new Error(`Unable to persist feedback (${response.status})`);
+    }
+  } else {
+    feedbackRecords.push(record);
+  }
+
+  return {
+    statusCode: 200,
+    body: { ok: true, feedback: record }
+  };
+}
+
+export function getFeedbackRecordsForTest() {
+  return [...feedbackRecords];
+}
+
+export function clearFeedbackRecordsForTest() {
+  feedbackRecords.length = 0;
 }

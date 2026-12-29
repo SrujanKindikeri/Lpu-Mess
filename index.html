@@ -145,22 +145,85 @@
     </div>
   </main>
 
-  <div id="ratingModal" class="rating-modal" role="dialog" aria-modal="true" aria-labelledby="ratingModalTitle" hidden>
-    <div class="rating-card">
-      <h2 id="ratingModalTitle" class="rating-title">Rate Your Mess Meal</h2>
-      <div class="rating-stars" id="ratingStars" role="radiogroup" aria-label="Star rating">
-        <button type="button" class="star-btn" data-star="1" aria-label="1 star">★</button>
-        <button type="button" class="star-btn" data-star="2" aria-label="2 stars">★</button>
-        <button type="button" class="star-btn" data-star="3" aria-label="3 stars">★</button>
-        <button type="button" class="star-btn" data-star="4" aria-label="4 stars">★</button>
-        <button type="button" class="star-btn" data-star="5" aria-label="5 stars">★</button>
+  <section id="feedbackScreen" class="feedback-screen" aria-label="Mess Feedback" hidden>
+    <header class="mess-pass-header">
+      <div class="mess-pass-bar">
+        <span class="mess-pass-spacer" aria-hidden="true"></span>
+        <h1 class="mess-pass-title">Feedback</h1>
+        <button id="feedbackCloseBtn" class="mess-pass-close" type="button" aria-label="Close Feedback">
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+          </svg>
+        </button>
       </div>
-      <textarea id="ratingComment" class="rating-comment" rows="3" placeholder="Optional feedback..."></textarea>
-      <p id="ratingStatus" class="rating-status" hidden></p>
-      <div class="rating-actions">
-        <button type="button" id="ratingCloseBtn" class="rating-cancel">Close</button>
-        <button type="button" id="ratingSubmitBtn" class="rating-submit">Submit</button>
+    </header>
+
+    <div class="feedback-body">
+      <div class="feedback-hero">
+        <h2 class="feedback-heading">Mess Feedback</h2>
+        <p class="feedback-subtitle">Tell us how we did!</p>
       </div>
+
+      <div class="feedback-stars" id="feedbackStars" role="radiogroup" aria-label="Star rating">
+        <button type="button" class="feedback-star" data-star="1" aria-label="1 star">★</button>
+        <button type="button" class="feedback-star" data-star="2" aria-label="2 stars">★</button>
+        <button type="button" class="feedback-star" data-star="3" aria-label="3 stars">★</button>
+        <button type="button" class="feedback-star" data-star="4" aria-label="4 stars">★</button>
+        <button type="button" class="feedback-star" data-star="5" aria-label="5 stars">★</button>
+      </div>
+
+      <div class="feedback-section">
+        <p class="feedback-meal-label">Tap to select meal type</p>
+        <div class="feedback-meals" id="feedbackMeals" role="radiogroup" aria-label="Meal type">
+          <button type="button" class="feedback-meal-btn" data-feedback-meal="Breakfast">Breakfast</button>
+          <button type="button" class="feedback-meal-btn" data-feedback-meal="Lunch">Lunch</button>
+          <button type="button" class="feedback-meal-btn" data-feedback-meal="Tea">Tea</button>
+          <button type="button" class="feedback-meal-btn" data-feedback-meal="Dinner">Dinner</button>
+        </div>
+      </div>
+
+      <div class="feedback-section">
+        <h3 class="feedback-criteria-heading">Feedback</h3>
+        <div class="feedback-criteria-list" id="feedbackCriteriaList">
+          <button type="button" class="feedback-criterion" data-criterion="Overall excellent service" aria-pressed="false">
+            <span>Overall excellent service</span>
+            <span class="criterion-circle" aria-hidden="true"></span>
+          </button>
+          <button type="button" class="feedback-criterion" data-criterion="On-time serving" aria-pressed="false">
+            <span>On-time serving</span>
+            <span class="criterion-circle" aria-hidden="true"></span>
+          </button>
+          <button type="button" class="feedback-criterion" data-criterion="Sufficient quantity" aria-pressed="false">
+            <span>Sufficient quantity</span>
+            <span class="criterion-circle" aria-hidden="true"></span>
+          </button>
+          <button type="button" class="feedback-criterion" data-criterion="Staff was polite &amp; helpful" aria-pressed="false">
+            <span>Staff was polite &amp; helpful</span>
+            <span class="criterion-circle" aria-hidden="true"></span>
+          </button>
+          <button type="button" class="feedback-criterion" data-criterion="Neat &amp; hygienic" aria-pressed="false">
+            <span>Neat &amp; hygienic</span>
+            <span class="criterion-circle" aria-hidden="true"></span>
+          </button>
+          <button type="button" class="feedback-criterion" data-criterion="Food was tasty" aria-pressed="false">
+            <span>Food was tasty</span>
+            <span class="criterion-circle" aria-hidden="true"></span>
+          </button>
+        </div>
+      </div>
+
+      <p id="feedbackValidation" class="feedback-validation" role="alert" hidden></p>
+
+      <button type="button" id="feedbackSubmitBtn" class="feedback-submit-btn">Submit</button>
+    </div>
+  </section>
+
+  <div id="feedbackConfirmModal" class="rating-modal" role="dialog" aria-modal="true" aria-labelledby="feedbackConfirmTitle" hidden>
+    <div class="feedback-confirm-card">
+      <h2 id="feedbackConfirmTitle" class="feedback-confirm-title">Message</h2>
+      <p class="feedback-confirm-text">Thank you for your feedback! Your input helps improve the mess service.</p>
+      <button type="button" id="feedbackConfirmOkBtn" class="feedback-confirm-ok">OK</button>
     </div>
   </div>
 
