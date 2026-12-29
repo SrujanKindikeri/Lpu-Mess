@@ -33,8 +33,7 @@ const verificationCodeEl = document.getElementById('verificationCode');
 const acceptedInnerEl = document.querySelector('.accepted-inner');
 const stampEl = document.querySelector('.accepted-stamp');
 const checkEl = document.querySelector('.check');
-const checkPathEl = document.querySelector('.check-path');
-const acceptedLetterEls = document.querySelectorAll('.accepted-letter');
+const checkTickEl = document.querySelector('.check-tick');
 
 const ratingModal = document.getElementById('ratingModal');
 const ratingStars = document.querySelectorAll('.star-btn');
@@ -98,14 +97,27 @@ function applyExpiredState() {
   if (receiptCard) receiptCard.classList.add('is-expired');
   if (countdownTimerEl) countdownTimerEl.textContent = '0';
   if (approvalHeadingEl) approvalHeadingEl.textContent = 'Authorization Expired';
+  if (acceptedLabelEl) acceptedLabelEl.textContent = 'EXPIRED';
   if (receiptScreen.style.display === 'block') {
     showMenuView({ updateHistory: true });
   }
 }
 
+function renderAcceptedLetters() {
+  if (!acceptedLabelEl) return;
+  acceptedLabelEl.innerHTML = '';
+  'ACCEPTED'.split('').forEach((char) => {
+    const span = document.createElement('span');
+    span.className = 'accepted-letter';
+    span.textContent = char;
+    acceptedLabelEl.appendChild(span);
+  });
+}
+
 function resetApprovedState() {
   if (receiptCard) receiptCard.classList.remove('is-expired');
   if (approvalHeadingEl) approvalHeadingEl.textContent = 'Meal Approved';
+  renderAcceptedLetters();
 }
 
 function updateCountdownDisplay() {
@@ -148,7 +160,12 @@ async function renderReceiptQr(qrToken) {
 }
 
 function restartAcceptedAnimation() {
-  const animatedEls = [stampEl, checkEl, checkPathEl, ...acceptedLetterEls];
+  const animatedEls = [
+    stampEl,
+    checkEl,
+    checkTickEl,
+    ...document.querySelectorAll('.accepted-letter')
+  ];
   animatedEls.forEach((el) => {
     if (el) el.style.animation = 'none';
   });
