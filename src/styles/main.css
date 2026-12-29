@@ -118,66 +118,72 @@ body.receipt-open .topbar{display:none}
 }
 .accepted-stamp{
   position:relative;
-  border:3px solid #222;border-radius:32px;
-  padding:6px 15px 6px 7px;display:inline-flex;align-items:center;gap:8px;
+  border:2.5px solid #222;border-radius:999px;
+  padding:5px 7px;display:inline-flex;align-items:center;
   font-size:clamp(20px,5.5vw,25px);font-weight:900;color:#168f42;letter-spacing:.3px;
   white-space:nowrap;background:#fff;
-  will-change:transform,opacity;
-  animation:pill-enter .45s cubic-bezier(.22,1,.36,1) both;
+  will-change:transform;
 }
-.accepted-word{display:inline-flex;align-items:baseline}
+.accepted-word{
+  display:inline-flex;align-items:baseline;overflow:hidden;
+  max-width:0;margin-left:0;padding-right:6px;
+  animation:word-expand 3s cubic-bezier(.4,0,.2,1) infinite;
+}
 .accepted-letter{
   display:inline-block;
-  will-change:transform;
-  animation:letterWave 1.45s ease-in-out infinite;
+  will-change:transform,opacity;
+  animation:letter-rise 3s cubic-bezier(.22,1,.36,1) infinite;
 }
 .accepted-letter:nth-child(1){animation-delay:0s}
-.accepted-letter:nth-child(2){animation-delay:.08s}
-.accepted-letter:nth-child(3){animation-delay:.16s}
-.accepted-letter:nth-child(4){animation-delay:.24s}
-.accepted-letter:nth-child(5){animation-delay:.32s}
-.accepted-letter:nth-child(6){animation-delay:.40s}
-.accepted-letter:nth-child(7){animation-delay:.48s}
-.accepted-letter:nth-child(8){animation-delay:.56s}
+.accepted-letter:nth-child(2){animation-delay:.04s}
+.accepted-letter:nth-child(3){animation-delay:.08s}
+.accepted-letter:nth-child(4){animation-delay:.12s}
+.accepted-letter:nth-child(5){animation-delay:.16s}
+.accepted-letter:nth-child(6){animation-delay:.20s}
+.accepted-letter:nth-child(7){animation-delay:.24s}
+.accepted-letter:nth-child(8){animation-delay:.28s}
 .check{
   position:relative;z-index:2;flex:0 0 clamp(32px,8.5vw,39px);
   width:clamp(32px,8.5vw,39px);height:clamp(32px,8.5vw,39px);border-radius:50%;
-  background:#18b84d;color:#fff;border:2px solid #222;
+  background:#18b84d;color:#fff;border:0;
   display:grid;place-items:center;
   will-change:transform;
-  animation:check-circle-cycle 2.4s ease-in-out infinite;
+  animation:check-circle-cycle 3s ease-out infinite;
 }
 .check-svg{width:64%;height:64%;display:block}
 .check-tick{
   stroke-dasharray:24;
   stroke-dashoffset:24;
-  animation:tick-draw 2.4s ease-out infinite;
+  animation:tick-draw 3s ease-out infinite;
 }
-@keyframes pill-enter{
-  0%{opacity:0;transform:scale(.82)}
-  100%{opacity:1;transform:scale(1)}
+@keyframes word-expand{
+  0%,10%{max-width:0;margin-left:0;padding-right:0}
+  30%,86%{max-width:210px;margin-left:8px;padding-right:6px}
+  96%,100%{max-width:0;margin-left:0;padding-right:0}
 }
 @keyframes check-circle-cycle{
-  0%{transform:scale(.75)}
-  18%{transform:scale(1)}
-  34%{transform:scale(1.1)}
-  46%,100%{transform:scale(1)}
+  0%{transform:scale(.78)}
+  10%{transform:scale(1.06)}
+  18%,100%{transform:scale(1)}
 }
 @keyframes tick-draw{
-  0%,10%{stroke-dashoffset:24;opacity:0}
-  15%{opacity:1}
-  32%,90%{stroke-dashoffset:0;opacity:1}
-  100%{stroke-dashoffset:24;opacity:0}
+  0%,3%{stroke-dashoffset:24;opacity:0}
+  6%{opacity:1}
+  18%,92%{stroke-dashoffset:0;opacity:1}
+  98%,100%{stroke-dashoffset:24;opacity:0}
 }
-@keyframes letterWave{
-  0%,58%,100%{transform:translateY(0)}
-  28%{transform:translateY(-7px)}
+@keyframes letter-rise{
+  0%,12%{transform:translateY(125%);opacity:0}
+  24%,84%{transform:translateY(0);opacity:1}
+  93%,100%{transform:translateY(125%);opacity:0}
 }
 #receiptScreen.is-closing .accepted-stamp,
+#receiptScreen.is-closing .accepted-word,
 #receiptScreen.is-closing .accepted-letter,
 #receiptScreen.is-closing .check,
 #receiptScreen.is-closing .check-tick,
 .receipt.is-expired .accepted-stamp,
+.receipt.is-expired .accepted-word,
 .receipt.is-expired .accepted-letter,
 .receipt.is-expired .check,
 .receipt.is-expired .check-tick{animation-play-state:paused}

@@ -162,6 +162,7 @@ async function renderReceiptQr(qrToken) {
 function restartAcceptedAnimation() {
   const animatedEls = [
     stampEl,
+    acceptedLabelEl,
     checkEl,
     checkTickEl,
     ...document.querySelectorAll('.accepted-letter')
