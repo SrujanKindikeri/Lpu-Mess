@@ -17,7 +17,11 @@ const receiptScreen = document.getElementById('receiptScreen');
 const receiptCard = document.getElementById('receiptCard');
 const receiptQrImage = document.getElementById('receiptQrImage');
 const countdownTimerEl = document.getElementById('countdownTimer');
+const approvalHeaderEl = document.getElementById('approvalHeader');
 const approvalHeadingEl = document.getElementById('approvalHeading');
+const deniedHeaderEl = document.getElementById('deniedHeader');
+const deniedAnimEl = document.getElementById('deniedAnim');
+const verificationFooterEl = document.getElementById('verificationFooter');
 const acceptedLabelEl = document.getElementById('acceptedLabel');
 const scannerScreen = document.getElementById('scannerScreen');
 const scannerVideo = document.getElementById('scannerVideo');
@@ -109,6 +113,25 @@ function applyExpiredState() {
   if (receiptScreen.style.display === 'block') {
     showMenuView({ updateHistory: true });
   }
+}
+
+function restartDeniedAnimation() {
+  const deniedEls = [
+    document.querySelector('.denied-ring'),
+    document.querySelector('.denied-arc'),
+    document.querySelector('.denied-circle'),
+    document.querySelector('.denied-x-line1'),
+    document.querySelector('.denied-x-line2')
+  ];
+  deniedEls.forEach((el) => {
+    if (el) el.style.animation = 'none';
+  });
+  if (acceptedInnerEl) {
+    void acceptedInnerEl.offsetWidth;
+  }
+  deniedEls.forEach((el) => {
+    if (el) el.style.animation = '';
+  });
 }
 
 function renderAcceptedLetters() {
@@ -313,7 +336,7 @@ function openScanner(meal) {
   if (!VALID_MEALS.has(meal) || isScannerOpen) return;
   const info = getLocalMealAvailability(meal);
   if (!info.available) {
-    showMealUnavailableNotice(info);
+    showWrongTimeView(meal, info);
     return;
   }
   hideMealUnavailableNotice();
@@ -328,10 +351,44 @@ function openScanner(meal) {
   launchCameraForScanner();
 }
 
+function showWrongTimeView(meal, info) {
+  document.body.classList.add('receipt-open');
+  activeMeal = meal;
+  receiptMealEl.textContent = meal;
+  if (receiptCard) receiptCard.classList.add('is-wrong-time');
+  if (approvalHeaderEl) approvalHeaderEl.hidden = true;
+  if (deniedHeaderEl) deniedHeaderEl.hidden = false;
+  if (deniedAnimEl) deniedAnimEl.hidden = false;
+  if (verificationFooterEl) verificationFooterEl.hidden = true;
+  verificationCodeEl.textContent = '—';
+  const deniedToken = JSON.stringify({
+    status: 'UNAVAILABLE',
+    meal: meal.toUpperCase(),
+    date: info?.dateIst || ''
+  });
+  renderReceiptQr(deniedToken);
+  startLiveClock();
+  startCountdown(Date.now() + 30000);
+  receiptScreen.classList.remove('is-closing');
+  menuScreen.style.display = 'none';
+  receiptScreen.style.display = 'block';
+  restartDeniedAnimation();
+  clearTicketSession();
+  if (window.history.state?.view !== 'receipt') {
+    window.history.pushState({ view: 'receipt', meal }, '');
+  }
+  window.scrollTo(0, 0);
+}
+
 function showReceiptView(meal, code, qrToken, expiresAt, { pushHistory = true, replaceHistory = false } = {}) {
   document.body.classList.add('receipt-open');
   activeMeal = meal;
   receiptMealEl.textContent = meal;
+  if (receiptCard) receiptCard.classList.remove('is-wrong-time');
+  if (approvalHeaderEl) approvalHeaderEl.hidden = false;
+  if (deniedHeaderEl) deniedHeaderEl.hidden = true;
+  if (deniedAnimEl) deniedAnimEl.hidden = true;
+  if (verificationFooterEl) verificationFooterEl.hidden = false;
   verificationCodeEl.textContent = code;
   renderReceiptQr(qrToken);
   startLiveClock();
