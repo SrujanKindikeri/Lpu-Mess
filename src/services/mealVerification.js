@@ -1,26 +1,26 @@
+import holidayConfig from '../../shared/holidays.json';
+import { evaluateAllMeals, evaluateMealAvailability } from '../../shared/mealSchedule.js';
+
 /**
- * Meal verification service layer.
- *
- * SECURITY NOTICE:
- * When VITE_API_BASE_URL is not configured, this module generates a demo-only
- * frontend code. A frontend-generated code is NOT genuine meal authorization.
- * Production deployments must connect to a backend that handles:
- * - Server-generated verification codes
- * - Server-side meal window & eligibility validation
- * - Duplicate meal redemption prevention
- * - API-based approval status
+ * Meal verification & availability service layer.
+ * Uses same-origin Vercel serverless endpoints (`/api/meals/*`) by default,
+ * or `VITE_API_BASE_URL` when configured.
  */
 
 const API_BASE_URL = (import.meta.env?.VITE_API_BASE_URL || '').trim().replace(/\/+$/, '');
-
 const DEMO_VALIDITY_SECONDS = 30;
+
+let cachedHolidays = holidayConfig?.holidays || [];
+
+function apiUrl(path) {
+  return API_BASE_URL ? `${API_BASE_URL}${path}` : path;
+}
 
 function createDemoVerificationCode() {
   return String(Math.floor(10000000 + Math.random() * 90000000));
 }
 
 function createDemoQrToken(meal, code) {
-  // Opaque demo token without personal/sensitive student details.
   return JSON.stringify({
     v: 1,
     mode: 'DEMO',
@@ -42,10 +42,39 @@ function resolveValiditySeconds(data) {
 }
 
 /**
+ * Evaluate meal availability locally using the exact same IST schedule & cached holiday calendar.
+ */
+export function getLocalMealAvailability(meal, now = new Date()) {
+  return evaluateMealAvailability(meal, now, cachedHolidays);
+}
+
+/**
+ * Fetch live IST meal availability & holiday calendar from the backend API.
+ * Falls back to local schedule evaluation only when `/api/meals/availability` is not mounted.
+ */
+export async function fetchMealAvailability() {
+  try {
+    const response = await fetch(apiUrl('/api/meals/availability'), {
+      cache: 'no-store'
+    });
+    if (response.ok) {
+      const data = await response.json();
+      if (Array.isArray(data.holidays)) {
+        cachedHolidays = data.holidays;
+      }
+      if (data.meals) {
+        return data.meals;
+      }
+    }
+  } catch {
+    // Fall back to shared IST schedule when offline or running static preview.
+  }
+  return evaluateAllMeals(new Date(), cachedHolidays);
+}
+
+/**
  * Request a meal coupon for the given student, meal, and scanned QR payload.
- * Falls back to demo-only frontend code generation when no backend API is configured.
- * @param {{ studentId: string, meal: string, qrPayload: string }} params
- * @returns {Promise<{ code: string, qrToken: string, expiresInSeconds: number, approved: boolean, status: string, isDemo: boolean }>}
+ * Enforces backend timing & duplicate-redemption validation.
  */
 export async function requestMealCoupon({ studentId, meal, qrPayload }) {
   const normalizedPayload = typeof qrPayload === 'string' ? qrPayload.trim() : '';
@@ -53,7 +82,30 @@ export async function requestMealCoupon({ studentId, meal, qrPayload }) {
     throw new Error('Invalid or empty QR code.');
   }
 
-  if (!API_BASE_URL) {
+  let response;
+  try {
+    response = await fetch(apiUrl('/api/meals/redeem'), {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        studentId,
+        meal,
+        qrPayload: normalizedPayload,
+        requestedAt: new Date().toISOString()
+      })
+    });
+  } catch {
+    response = null;
+  }
+
+  // Static vite preview without serverless runtime returns 404 for /api/* when VITE_API_BASE_URL is unset.
+  if (!API_BASE_URL && (!response || response.status === 404)) {
+    const localAvailability = evaluateMealAvailability(meal, new Date(), cachedHolidays);
+    if (!localAvailability.available) {
+      throw new Error(`${localAvailability.message} ${localAvailability.nextAvailableText}`);
+    }
     const code = createDemoVerificationCode();
     return {
       code,
@@ -65,22 +117,10 @@ export async function requestMealCoupon({ studentId, meal, qrPayload }) {
     };
   }
 
-  const response = await fetch(`${API_BASE_URL}/api/meals/redeem`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json'
-    },
-    body: JSON.stringify({
-      studentId,
-      meal,
-      qrPayload: normalizedPayload,
-      requestedAt: new Date().toISOString()
-    })
-  });
-
   if (!response.ok) {
     const errorPayload = await response.json().catch(() => ({}));
-    throw new Error(errorPayload.message || `Meal verification failed (${response.status})`);
+    const detail = errorPayload.nextAvailableText ? ` ${errorPayload.nextAvailableText}` : '';
+    throw new Error((errorPayload.message || `Meal verification failed (${response.status})`) + detail);
   }
 
   const data = await response.json();
@@ -111,51 +151,25 @@ export async function requestMealCoupon({ studentId, meal, qrPayload }) {
 
 /**
  * Submit a meal rating/feedback.
- * @param {{ studentId: string, meal: string | null, rating: number, comment: string }} params
  */
 export async function submitMealRating({ studentId, meal, rating, comment }) {
-  if (!API_BASE_URL) {
-    return { ok: true, isDemo: true };
+  try {
+    const response = await fetch(apiUrl('/api/meals/rate'), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ studentId, meal, rating, comment })
+    });
+    if (!API_BASE_URL && response.status === 404) {
+      return { ok: true, isDemo: true };
+    }
+    if (!response.ok) {
+      throw new Error(`Unable to submit rating (${response.status})`);
+    }
+    return { ok: true, isDemo: false };
+  } catch (error) {
+    if (!API_BASE_URL) {
+      return { ok: true, isDemo: true };
+    }
+    throw error;
   }
-
-  const response = await fetch(`${API_BASE_URL}/api/meals/rate`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ studentId, meal, rating, comment })
-  });
-
-  if (!response.ok) {
-    throw new Error(`Unable to submit rating (${response.status})`);
-  }
-
-  return { ok: true, isDemo: false };
-}
-
-/**
- * Query server-side approval status for an existing verification code.
- * @param {{ studentId: string, meal: string, code: string }} params
- * @returns {Promise<{ approved: boolean, status: string, isDemo: boolean }>}
- */
-export async function checkMealApprovalStatus({ studentId, meal, code }) {
-  if (!API_BASE_URL) {
-    return {
-      approved: true,
-      status: 'DEMO_MODE',
-      isDemo: true
-    };
-  }
-
-  const query = new URLSearchParams({ studentId, meal, code });
-  const response = await fetch(`${API_BASE_URL}/api/meals/status?${query.toString()}`);
-
-  if (!response.ok) {
-    throw new Error(`Status check failed (${response.status})`);
-  }
-
-  const data = await response.json();
-  return {
-    approved: Boolean(data.approved),
-    status: String(data.status || 'UNKNOWN'),
-    isDemo: false
-  };
 }

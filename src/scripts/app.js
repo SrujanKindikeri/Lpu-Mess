@@ -1,6 +1,11 @@
 import '../styles/main.css';
 import QRCode from 'qrcode';
-import { requestMealCoupon, submitMealRating } from '../services/mealVerification.js';
+import {
+  fetchMealAvailability,
+  getLocalMealAvailability,
+  requestMealCoupon,
+  submitMealRating
+} from '../services/mealVerification.js';
 import { startScanner, stopScanner } from './qrScanner.js';
 
 const STUDENT_ID = '12302886';
@@ -26,6 +31,10 @@ const messPassCloseButton = document.getElementById('messPassCloseButton');
 const backButton = document.getElementById('backButton');
 const mealCouponTab = document.getElementById('mealCouponTab');
 const mealHistoryTab = document.getElementById('mealHistoryTab');
+const mealButtons = document.querySelectorAll('.meal');
+const mealAvailabilityNotice = document.getElementById('mealAvailabilityNotice');
+const mealAvailabilityTitle = document.getElementById('mealAvailabilityTitle');
+const mealAvailabilityTiming = document.getElementById('mealAvailabilityTiming');
 const receiptMealEl = document.getElementById('receiptMeal');
 const mealDateEl = document.getElementById('mealDate');
 const mealTimeEl = document.getElementById('mealTime');
@@ -280,8 +289,48 @@ function launchCameraForScanner() {
   });
 }
 
+function showMealUnavailableNotice(info) {
+  if (!mealAvailabilityNotice) return;
+  if (mealAvailabilityTitle) {
+    mealAvailabilityTitle.textContent = info.message || `${info.meal} is currently unavailable.`;
+  }
+  if (mealAvailabilityTiming) {
+    mealAvailabilityTiming.textContent = info.nextAvailableText || '';
+  }
+  mealAvailabilityNotice.hidden = false;
+}
+
+function hideMealUnavailableNotice() {
+  if (mealAvailabilityNotice) {
+    mealAvailabilityNotice.hidden = true;
+  }
+}
+
+function syncMealButtonStates(mealsMap) {
+  mealButtons.forEach((button) => {
+    const meal = button.dataset.meal;
+    const info = mealsMap?.[meal] || getLocalMealAvailability(meal);
+    const unavailable = !info?.available;
+    button.classList.toggle('is-unavailable', unavailable);
+    button.setAttribute('aria-disabled', String(unavailable));
+  });
+}
+
+async function refreshMealAvailability() {
+  const mealsMap = await fetchMealAvailability();
+  syncMealButtonStates(mealsMap);
+  return mealsMap;
+}
+
 function openScanner(meal) {
   if (!VALID_MEALS.has(meal) || isScannerOpen) return;
+  const info = getLocalMealAvailability(meal);
+  if (!info.available) {
+    syncMealButtonStates();
+    showMealUnavailableNotice(info);
+    return;
+  }
+  hideMealUnavailableNotice();
   pendingMeal = meal;
   isScannerOpen = true;
   isValidatingScan = false;
@@ -455,6 +504,8 @@ document.addEventListener('visibilitychange', () => {
   } else if (!document.hidden && receiptScreen.style.display === 'block') {
     updateLiveDateTime();
     updateCountdownDisplay();
+  } else if (!document.hidden) {
+    refreshMealAvailability();
   }
 });
 
@@ -462,6 +513,8 @@ window.addEventListener('focus', () => {
   if (receiptScreen.style.display === 'block') {
     updateLiveDateTime();
     updateCountdownDisplay();
+  } else {
+    refreshMealAvailability();
   }
 });
 
@@ -504,6 +557,9 @@ async function requestPortraitOrientation() {
 
 requestPortraitOrientation();
 updateOrientationBanner();
+syncMealButtonStates();
+refreshMealAvailability();
+setInterval(refreshMealAvailability, 30000);
 
 window.addEventListener('orientationchange', updateOrientationBanner);
 window.addEventListener('resize', updateOrientationBanner);
