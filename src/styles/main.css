@@ -19,10 +19,10 @@ body.receipt-open .topbar{display:none}
 .details{display:grid;gap:clamp(9px,3vw,13px)}
 .detail{font-size:clamp(12.5px,3.4vw,14px);line-height:1.4;color:#68483b;overflow-wrap:anywhere}
 .detail strong{display:block;color:#49342d;margin-bottom:2px}
-.instruction{text-align:center;font-size:clamp(18px,5vw,23px);line-height:1.3;margin:clamp(18px,6vw,30px) 4px clamp(12px,4vw,18px)}
-.rate{display:block;margin:0 auto clamp(16px,5vw,23px);background:#fff;border:2px solid #7a1c30;border-radius:10px;padding:7px 14px;font-weight:800;cursor:pointer}
-.meals{display:grid;grid-template-columns:1fr 1fr;gap:clamp(12px,3.8vw,17px)}
-.meal{height:clamp(56px,15vw,70px);border:0;border-radius:8px;background:linear-gradient(110deg,#ff806f,#ffd36e);font-size:clamp(16px,4.5vw,18px);font-weight:600;color:#49362d;box-shadow:0 5px 8px #0003;cursor:pointer}
+.instruction{text-align:center;font-size:clamp(19px,5vw,22px);line-height:1.3;margin:clamp(16px,5vw,24px) 4px clamp(12px,3.5vw,16px)}
+.rate{display:block;margin:0 auto clamp(16px,4.5vw,20px);background:#fff;border:2px solid #7a1c30;border-radius:8px;padding:5px 14px;font-size:13px;font-weight:700;cursor:pointer}
+.meals{display:grid;grid-template-columns:1fr 1fr;gap:clamp(12px,3.8vw,16px);padding:0 clamp(10px,3.5vw,18px)}
+.meal{height:clamp(50px,13.5vw,58px);border:0;border-radius:6px;background:linear-gradient(110deg,#ff806f,#ffd36e);font-size:clamp(15px,4vw,17px);font-weight:500;color:#2b1d17;box-shadow:0 4px 8px rgba(0,0,0,.22);cursor:pointer}
 .meal:last-child{grid-column:1}
 .meal:active{transform:scale(.98)}
 /* Mess Pass screen */
