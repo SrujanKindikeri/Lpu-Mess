@@ -51,13 +51,13 @@ let isScannerOpen = false;
 let isValidatingScan = false;
 let selectedRating = 5;
 
-const dateFormatter = new Intl.DateTimeFormat('en-IN', {
-  day: '2-digit',
+const dateFormatter = new Intl.DateTimeFormat('en-US', {
   month: 'short',
+  day: '2-digit',
   year: 'numeric'
 });
 
-const timeFormatter = new Intl.DateTimeFormat('en-IN', {
+const timeFormatter = new Intl.DateTimeFormat('en-US', {
   hour: '2-digit',
   minute: '2-digit',
   hour12: true
