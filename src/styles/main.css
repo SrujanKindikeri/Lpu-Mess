@@ -85,8 +85,23 @@ body.receipt-open .topbar{display:none}
 .approved{color:var(--green);font-size:clamp(20px,5.5vw,23px);font-weight:700;text-align:center;margin:4px 0 10px}
 .receipt.is-expired .approved{color:#b91c1c}
 .receipt-rate{margin:0 auto 10px}
-.accepted-frame{margin:0;background:var(--approval-green);padding:clamp(12px,4vw,17px) clamp(12px,4vw,18px)}
-.accepted-inner{height:clamp(210px,58vw,280px);background:#fff;display:flex;align-items:center;justify-content:center;position:relative}
+.accepted-frame{
+  box-sizing:border-box;
+  width:100%;max-width:100%;
+  aspect-ratio:1/1;
+  margin:0 auto;
+  background:var(--approval-green);
+  padding:clamp(14px,4.5vw,18px);
+  display:grid;
+  place-items:center;
+}
+.accepted-inner{
+  box-sizing:border-box;
+  width:100%;
+  aspect-ratio:1/1;
+  background:#fff;
+  display:flex;align-items:center;justify-content:center;position:relative;
+}
 .accepted-stamp{
   position:absolute;left:50%;top:50%;
   transform:translate(-50%,-50%);
