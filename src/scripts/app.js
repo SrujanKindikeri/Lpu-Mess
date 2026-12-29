@@ -10,7 +10,7 @@ const VALID_MEALS = new Set(['Breakfast', 'Lunch', 'Dinner']);
 const menuScreen = document.getElementById('menuScreen');
 const receiptScreen = document.getElementById('receiptScreen');
 const receiptCard = document.getElementById('receiptCard');
-const receiptQrCanvas = document.getElementById('receiptQrCanvas');
+const receiptQrImage = document.getElementById('receiptQrImage');
 const countdownTimerEl = document.getElementById('countdownTimer');
 const approvalHeadingEl = document.getElementById('approvalHeading');
 const acceptedLabelEl = document.getElementById('acceptedLabel');
@@ -133,9 +133,9 @@ function startCountdown(expiresAt) {
 }
 
 async function renderReceiptQr(qrToken) {
-  if (!receiptQrCanvas || !qrToken) return;
+  if (!receiptQrImage || !qrToken) return;
   try {
-    await QRCode.toCanvas(receiptQrCanvas, qrToken, {
+    const dataUrl = await QRCode.toDataURL(qrToken, {
       width: 280,
       margin: 0,
       errorCorrectionLevel: 'M',
@@ -144,6 +144,7 @@ async function renderReceiptQr(qrToken) {
         light: '#ffffff'
       }
     });
+    receiptQrImage.src = dataUrl;
   } catch (error) {
     console.error('Failed to render QR code:', error);
   }

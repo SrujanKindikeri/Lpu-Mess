@@ -64,16 +64,30 @@ body.receipt-open .topbar{display:none}
   align-items:start;
 }
 .media-col{display:flex;flex-direction:column;align-items:center;text-align:center;min-width:0}
-.media-box{
+.pass-image-card{
+  width:100%;
+  max-width:136px;
+  aspect-ratio:1/1;
   box-sizing:border-box;
-  width:100%;max-width:136px;aspect-ratio:1/1;
-  border:2px solid #000;border-radius:0;background:#fff;
-  box-shadow:0 5px 10px rgba(0,0,0,.25);
-  padding:clamp(10px,3.2vw,14px);display:flex;align-items:center;justify-content:center;
+  border:2px solid #222;
+  border-radius:0;
+  background:#fff;
+  box-shadow:0 4px 10px rgba(0,0,0,.25);
+  padding:clamp(10px,3.2vw,14px);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  overflow:hidden;
+}
+.pass-image-card img{
+  width:100%;
+  height:100%;
+  object-fit:contain;
+  display:block;
 }
 .photo-inner{width:100%;height:100%;overflow:hidden}
-.portrait-square{width:100%;height:100%;object-fit:cover;display:block;transform:scale(1.06)}
-.qr-canvas{width:100% !important;height:100% !important;display:block;image-rendering:pixelated}
+.portrait-square{object-fit:cover;transform:scale(1.06)}
+.qr-image{image-rendering:pixelated}
 .media-primary{margin-top:8px;font-size:clamp(13.5px,3.8vw,15px);font-weight:700;color:#171717;overflow-wrap:anywhere}
 .media-secondary{margin-top:2px;font-size:clamp(12px,3.4vw,13.5px);line-height:1.3;color:#333;overflow-wrap:anywhere}
 .academic-info{padding:8px clamp(12px,4vw,18px) 10px;display:grid;gap:6px;text-align:center}
