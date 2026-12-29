@@ -10,7 +10,7 @@ body{display:flex;justify-content:center}
 .top-tab.active{color:#fff;font-weight:600}
 #mealCouponTab{grid-column:2;justify-self:center;font-weight:400}
 #mealHistoryTab{grid-column:3;justify-self:end;font-weight:400}
-body.receipt-open #mealHistoryTab{display:none}
+body.receipt-open .topbar{display:none}
 #menuScreen{padding:clamp(12px,3.8vw,16px)}
 .menu-card{background:linear-gradient(112deg,#ff806f,#ffd36e);border-radius:12px;padding:clamp(16px,5vw,24px) clamp(14px,4.5vw,20px);color:#4b352e}
 .menu-profile{text-align:center;margin-bottom:clamp(16px,5.5vw,28px)}
@@ -25,8 +25,30 @@ body.receipt-open #mealHistoryTab{display:none}
 .meal{height:clamp(56px,15vw,70px);border:0;border-radius:8px;background:linear-gradient(110deg,#ff806f,#ffd36e);font-size:clamp(16px,4.5vw,18px);font-weight:600;color:#49362d;box-shadow:0 5px 8px #0003;cursor:pointer}
 .meal:last-child{grid-column:1}
 .meal:active{transform:scale(.98)}
-/* Receipt screen */
-#receiptScreen{display:none;padding:12px clamp(10px,4vw,18px) 28px;background:#f7f7f7;min-height:calc(100vh - 54px);min-height:calc(100dvh - 54px)}
+/* Mess Pass screen */
+#receiptScreen{display:none;background:#f7f7f7;min-height:100vh;min-height:100dvh}
+.mess-pass-header{
+  position:sticky;top:0;z-index:10;
+  background:var(--nav);color:#fff;
+  padding:calc(6px + env(safe-area-inset-top,0)) clamp(12px,4vw,16px) 10px;
+}
+.drag-handle{
+  width:38px;height:4px;border-radius:999px;
+  background:rgba(255,255,255,.45);margin:0 auto 8px;
+}
+.mess-pass-bar{
+  display:grid;grid-template-columns:36px 1fr 36px;align-items:center;
+}
+.mess-pass-spacer{width:36px;height:36px}
+.mess-pass-title{
+  margin:0;text-align:center;font-size:clamp(16px,4.4vw,18px);font-weight:600;color:#fff;
+}
+.mess-pass-close{
+  width:36px;height:36px;border:0;border-radius:50%;
+  background:transparent;color:#fff;display:grid;place-items:center;cursor:pointer;
+}
+.mess-pass-close:active{background:rgba(255,255,255,.14)}
+.receipt-scroll{padding:12px clamp(10px,4vw,18px) 28px}
 .receipt{position:relative;background:#fff;border:1px solid #d0d0d0;border-radius:17px;box-shadow:0 2px 10px rgba(0,0,0,.1);overflow:hidden}
 .countdown-badge{
   position:absolute;top:10px;right:12px;z-index:2;
@@ -154,7 +176,13 @@ body.receipt-open #mealHistoryTab{display:none}
 .receipt.is-expired .accepted-inner::after{animation-play-state:paused}
 .receipt.is-expired .accepted-stamp{color:#b91c1c;border-color:#b91c1c}
 .receipt.is-expired .check{background:#b91c1c}
-.code-row{border:2px solid #333;border-radius:9px;height:44px;margin-top:8px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;font-size:clamp(13.5px,3.8vw,15px);font-weight:600}
+.family-details{padding:14px clamp(12px,4vw,18px) 10px}
+.family-details .detail{font-size:clamp(12.5px,3.4vw,13.5px);color:#555;margin-bottom:9px;line-height:1.35}
+.family-details .detail:last-child{margin-bottom:0}
+.family-details .detail strong{display:block;font-size:clamp(12.5px,3.4vw,13.5px);color:#222;font-weight:700;margin-bottom:1px}
+.verification-footer{padding:6px clamp(12px,4vw,18px) 16px}
+.code-row{border:2px solid #333;border-radius:9px;background:#fff;height:46px;display:flex;align-items:center;justify-content:space-between;padding:0 12px;font-size:clamp(13.5px,3.8vw,15px);font-weight:600}
+.code-row strong{font-weight:700}
 .rating-modal{
   position:fixed;inset:0;z-index:110;
   background:rgba(0,0,0,.55);

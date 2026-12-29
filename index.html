@@ -41,7 +41,21 @@
     </section>
   </main>
 
-  <main id="receiptScreen">
+  <main id="receiptScreen" aria-label="Mess Pass">
+    <header class="mess-pass-header">
+      <div class="drag-handle" aria-hidden="true"></div>
+      <div class="mess-pass-bar">
+        <span class="mess-pass-spacer" aria-hidden="true"></span>
+        <h1 class="mess-pass-title">Mess Pass</h1>
+        <button id="messPassCloseButton" class="mess-pass-close" type="button" aria-label="Close Mess Pass">
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+    </header>
+    <div class="receipt-scroll">
     <article class="receipt" id="receiptCard">
       <div class="countdown-badge" id="countdownBadge" aria-live="polite" title="Remaining validity">
         <span id="countdownTimer">—</span>
@@ -80,7 +94,6 @@
             <strong id="mealTime">—</strong>
           </div>
         </div>
-        <div class="code-row"><span>Verification Code</span><span id="verificationCode">—</span></div>
       </section>
 
       <section class="approval-header">
@@ -93,7 +106,19 @@
           <div class="accepted-stamp"><span class="check">✓</span><span id="acceptedLabel">ACCEPTED</span></div>
         </div>
       </section>
+
+      <section class="family-details">
+        <div class="detail"><strong>Father's Name</strong>Chennakesava Reddy Pasam (9959390273)</div>
+        <div class="detail"><strong>Mother's Name</strong>Naga Pushpa Latha Pasam ()</div>
+        <div class="detail"><strong>Session</strong>2023-2027</div>
+        <div class="detail"><strong>Hostel</strong>Boys Hostel-01 - B316-Bed C (Standard Air Conditioned 4 Seater)</div>
+      </section>
+
+      <section class="verification-footer">
+        <div class="code-row"><span>Verification Code</span><strong id="verificationCode">—</strong></div>
+      </section>
     </article>
+    </div>
   </main>
 
   <div id="ratingModal" class="rating-modal" role="dialog" aria-modal="true" aria-labelledby="ratingModalTitle" hidden>

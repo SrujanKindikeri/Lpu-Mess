@@ -22,6 +22,7 @@ const scannerFeedback = document.getElementById('scannerFeedback');
 const scannerFeedbackText = document.getElementById('scannerFeedbackText');
 const scannerRetryButton = document.getElementById('scannerRetryButton');
 const orientationBanner = document.getElementById('orientationBanner');
+const messPassCloseButton = document.getElementById('messPassCloseButton');
 const backButton = document.getElementById('backButton');
 const mealCouponTab = document.getElementById('mealCouponTab');
 const mealHistoryTab = document.getElementById('mealHistoryTab');
@@ -391,6 +392,13 @@ scannerRetryButton.addEventListener('click', (event) => {
   if (!isScannerOpen) return;
   isValidatingScan = false;
   launchCameraForScanner();
+});
+
+messPassCloseButton?.addEventListener('click', (event) => {
+  event.preventDefault();
+  if (receiptScreen.style.display === 'block') {
+    showMenuView({ updateHistory: true });
+  }
 });
 
 backButton.addEventListener('click', (event) => {
